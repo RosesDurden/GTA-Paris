@@ -90,8 +90,8 @@ const PROLOGUE: Chapter = {
         mood: 'calme',
         cast: {
           gabriel: { at: [8.3, 1.1], face: 90 },
-          nadia: { at: [-3.7, 0.2], face: 180, kneel: true },
-          benoit: { at: [3.7, 0.2], face: 180, kneel: true },
+          nadia: { at: [-7.4, 0.2], face: 180, kneel: true },
+          benoit: { at: [7.4, 0.2], face: 180, kneel: true },
           lefranc: { at: [5.6, 3.0], face: 180, kneel: true },
           manuel: { at: [-2.5, 1.1], face: 180, hide: true },
         },

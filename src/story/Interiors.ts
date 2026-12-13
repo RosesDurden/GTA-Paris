@@ -26,7 +26,8 @@ import { Stage } from './Stage';
  */
 
 const ROOM = { a0: -9, a1: 9, b0: -9, b1: 3.4, height: 3.2 };
-const FLOOR = SIDEWALK_HEIGHT;
+// Un peu au-dessus du terrain de la ville, qui affleure à la hauteur des trottoirs.
+const FLOOR = SIDEWALK_HEIGHT + 0.03;
 const unit = new BoxGeometry(1, 1, 1);
 
 class Room {
