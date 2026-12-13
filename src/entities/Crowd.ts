@@ -73,6 +73,8 @@ export interface Figure {
   gesture?: Gesture | null;
   /** 0 debout, 1 accroupi. */
   crouch?: number;
+  /** Tête rentrée derrière un abri bas, de 0 à 1. */
+  tuck?: number;
   /** Écart entre la marche et le regard, pour les pas de côté. */
   stride?: number;
   /** Ouverture de la bouche quand le personnage parle, de 0 à 1. */
@@ -477,7 +479,8 @@ export class CrowdRenderer {
     const armed = fallen || seated || rolling || riding || idle ? null : (f.armed ?? null);
     const bob = Math.abs(Math.cos(phase)) * (0.025 * walk + 0.05 * run) * (1 - crouch * 0.6);
     let hipHeight = seated ? 0.53 : riding ? 0.96 : rolling ? 0.42 : 0.93 - 0.03 * run + bob - 0.02 * walk;
-    hipHeight = lerp(hipHeight, 0.53 + 0.14 * walk, crouch);
+    const tuck = (f.tuck ?? 0) * crouch;
+    hipHeight = lerp(hipHeight, 0.53 + 0.14 * walk * (1 - tuck * 0.7), crouch);
 
     this.q.setFromEuler(this.e.set(f.tilt, f.yaw, 0, 'YXZ'));
     this.e.order = 'XYZ';
@@ -492,7 +495,7 @@ export class CrowdRenderer {
     this.put('hips', this.legs, look.bottom);
     const aiming = armed ? armed.aim : 0;
     let lean = seated ? -0.06 : riding ? 0.42 : rolling ? 1 : 0.04 * walk + 0.2 * run * (1 - aiming) + (air ? 0.12 : 0);
-    lean += crouch * 0.16 + (f.gesture === 'peur' ? 0.35 : 0);
+    lean += crouch * 0.16 + tuck * 0.42 + (f.gesture === 'peur' ? 0.35 : 0);
     // Épaulé, le buste se tourne légèrement et accompagne l'inclinaison du tir.
     const bend = armed ? armed.pitch * 0.35 * aiming : 0;
     this.attach(this.torso, this.hips, 0, 0.04, 0, lean + bend);

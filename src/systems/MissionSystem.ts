@@ -377,8 +377,7 @@ export class MissionSystem {
     const a = this.active;
     if (a?.kind === 'poursuite') this.world.traffic.release(a.target);
     if (a?.kind === 'assaut' || a?.kind === 'butin') {
-      a.squad.purpose = 'evenement';
-      a.squad.hostile = false;
+      this.world.fighters.disperse(a.squad);
     }
     if (a?.kind === 'butin') {
       if (a.bag) this.pickups.remove(a.bag);

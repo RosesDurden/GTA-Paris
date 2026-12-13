@@ -3,6 +3,7 @@ import { clamp, damp, dampAngle, lerp, lerpAngle, wrapAngle, type Vec2 } from '.
 import { circleVsObb } from '../physics/Colliders';
 import type { City } from '../world/City';
 import type { Armed, Figure, Look } from './Crowd';
+import { Cover } from './Cover';
 import type { Vehicle } from './Vehicle';
 
 export type PlayerMode = 'pied' | 'monte' | 'conduit' | 'descend';
@@ -16,6 +17,8 @@ const AIM_WALK = 2.1;
 const CROUCH_WALK = 1.9;
 const ROLL_TIME = 0.62;
 const ROLL_SPEED = 6.2;
+const COVER_WALK = 1.9;
+const COVER_RUSH = 5.6;
 export const STAND_HEIGHT = 1.78;
 export const CROUCH_HEIGHT = 1.12;
 
@@ -41,6 +44,8 @@ export interface MoveIntent {
   aim: boolean;
   face: number;
   crouch: boolean;
+  /** Tir sans viser : à l'abri, l'arme dépasse seule. */
+  blind: boolean;
 }
 
 export class Player {
@@ -53,6 +58,8 @@ export class Player {
   calm = 99;
   crouched = false;
   aiming = false;
+  /** Abri auquel Sacha est plaqué, ou null. */
+  cover: Cover | null = null;
   x: number;
   z: number;
   y = 0;
@@ -97,7 +104,36 @@ export class Player {
 
   /** Hauteur exposée aux tirs. */
   get height(): number {
-    return this.roll > 0 ? 0.85 : this.crouched ? CROUCH_HEIGHT : STAND_HEIGHT;
+    const c = this.cover;
+    if (this.roll > 0) return 0.85;
+    if (!this.crouched) return STAND_HEIGHT;
+    if (c?.arrived) return lerp(Math.min(CROUCH_HEIGHT, c.top - 0.08), c.top + 0.3, c.out);
+    return CROUCH_HEIGHT;
+  }
+
+  /** Hauteur du canon une fois en position de tir. */
+  get muzzleHeight(): number {
+    const c = this.cover;
+    if (c?.arrived && c.low) return c.blind ? c.top + 0.2 : clamp(c.top + 0.16, 1.45, 1.62);
+    return this.crouched ? 0.95 : 1.45;
+  }
+
+  /** Endroit d'où partira le tir : penché à l'angle quand l'abri est haut. */
+  get firingSpot(): Vec2 {
+    const c = this.cover;
+    return c?.arrived && c.lean ? c.at(c.leaning(c.lean)) : { x: this.x, z: this.z };
+  }
+
+  /** L'arme est dégagée de l'abri. */
+  get exposed(): boolean {
+    const c = this.cover;
+    return !c || (c.arrived && c.out > (c.blind ? 0.4 : 0.8));
+  }
+
+  /** À l'abri d'un mur, trop loin d'un angle pour tirer. */
+  get walled(): boolean {
+    const c = this.cover;
+    return c !== null && c.arrived && !c.low && c.lean === 0;
   }
 
   set armed(a: Armed | null) {
@@ -125,6 +161,7 @@ export class Player {
     this.yaw = this.pyaw = yaw;
     this.vx = this.vz = this.vy = this.stun = this.roll = 0;
     this.crouched = this.aiming = false;
+    this.cover = null;
     this.calm = 99;
     this.mode = 'pied';
     this.vehicle = null;
@@ -140,6 +177,7 @@ export class Player {
   enter(v: Vehicle): void {
     this.vehicle = v;
     this.mode = 'monte';
+    this.cover = null;
     this.transition = 0;
     this.from = { x: this.x, z: this.z, yaw: this.yaw };
     this.vx = this.vz = this.vy = 0;
@@ -183,12 +221,21 @@ export class Player {
     this.stun = Math.max(this.stun, 0.5 + power * 0.08);
     this.grounded = false;
     this.roll = 0;
+    this.cover = null;
   }
 
   startRoll(intent: MoveIntent): void {
     if (this.roll > 0 || this.rollRest > 0 || !this.grounded || this.stun > 0) return;
+    this.cover = null;
     this.roll = ROLL_TIME;
     this.rollYaw = Math.hypot(intent.x, intent.z) > 0.1 ? Math.atan2(intent.x, intent.z) : this.yaw;
+  }
+
+  /** Se plaque contre un abri ; la course jusqu'à lui est automatique. */
+  takeCover(c: Cover): void {
+    this.cover = c;
+    const facing = Math.sin(this.yaw) * c.face.tx + Math.cos(this.yaw) * c.face.tz;
+    c.side = Math.abs(c.s) > c.limit - 0.6 && c.limit > 0.6 ? Math.sign(c.s) || 1 : facing < 0 ? -1 : 1;
   }
 
   fixedUpdate(h: number, intent: MoveIntent, vehicles: readonly Vehicle[]): void {
@@ -224,7 +271,91 @@ export class Player {
       }
       return;
     }
+    if (this.cover && this.stun <= 0 && this.hide(h, this.cover, intent, vehicles)) return;
+    this.cover = null;
     this.walk(h, intent, vehicles);
+  }
+
+  /** Déplacement plaqué contre l'abri. Renvoie false quand le personnage le quitte. */
+  private hide(h: number, c: Cover, intent: MoveIntent, vehicles: readonly Vehicle[]): boolean {
+    const { city } = this;
+    if (!c.valid || !this.grounded) return false;
+    // Une voiture qui arrive dessus chasse de l'abri.
+    for (const v of vehicles) {
+      if (v === c.source || Math.hypot(v.velocity.x, v.velocity.z) < 1) continue;
+      if (Math.hypot(v.x - this.x, v.z - this.z) < 5 && circleVsObb(this.x, this.z, RADIUS + 0.1, v.box)) return false;
+    }
+    const f = c.face;
+    c.age += h;
+    const x0 = this.x;
+    const z0 = this.z;
+    if (!c.arrived) {
+      const to = c.at(c.s);
+      const dx = to.x - this.x;
+      const dz = to.z - this.z;
+      const d = Math.hypot(dx, dz);
+      if (c.age > 1.6) return false;
+      const step = Math.min(d, COVER_RUSH * h);
+      if (d > 1e-4) {
+        this.x += (dx / d) * step;
+        this.z += (dz / d) * step;
+        if (d > 0.5) this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 16, h);
+      }
+      const solved = city.colliders.resolveCircle(this, RADIUS, this.y);
+      this.x = solved.x;
+      this.z = solved.z;
+      for (const v of vehicles) {
+        const hit = Math.hypot(v.x - this.x, v.z - this.z) < 5 ? circleVsObb(this.x, this.z, RADIUS, v.box) : null;
+        if (!hit) continue;
+        this.x += hit.nx * hit.depth;
+        this.z += hit.nz * hit.depth;
+      }
+      this.aiming = false;
+      this.crouched = c.low && d < 1.4;
+      c.arrived = d < 0.12;
+      if (c.arrived) c.age = 0;
+    } else {
+      const along = intent.x * f.tx + intent.z * f.tz;
+      const away = intent.x * f.nx + intent.z * f.nz;
+      // Reculer franchement fait quitter l'abri.
+      c.pull = away > 0.75 && !intent.aim ? c.pull + h : 0;
+      if (c.pull > 0.22) return false;
+      if (!intent.aim && c.out < 0.3 && Math.abs(along) > 0.3) {
+        c.side = Math.sign(along);
+        const s = clamp(c.s + along * COVER_WALK * h, -c.limit, c.limit);
+        if (s !== c.s) {
+          const at = c.at(s);
+          if (!city.colliders.overlaps(at.x, at.z, 0.3)) c.s = s;
+        } else {
+          const next = c.next(city, vehicles, c.side);
+          if (next) {
+            this.cover = next;
+            next.out = 0;
+          }
+        }
+      }
+      if (!c.low && (!intent.aim || c.out < 0.15)) {
+        c.lean = c.open(c.side, city) ? c.side : c.open(-c.side, city) ? -c.side : 0;
+        if (c.lean && intent.aim) c.side = c.lean;
+      }
+      if (intent.aim) c.blind = intent.blind && (c.low || c.lean !== 0);
+      const reach = !intent.aim ? 0 : c.low ? (c.blind ? 0.55 : 1) : c.lean ? (c.blind ? 0.8 : 1) : 0;
+      c.out = damp(c.out, reach, 15, h);
+      if (c.out < 0.05) c.blind = false;
+      const to = c.at(c.lean ? lerp(c.s, c.leaning(c.lean), c.out) : c.s);
+      this.x = to.x;
+      this.z = to.z;
+      this.aiming = intent.aim && !this.walled;
+      this.crouched = c.low && (c.blind || c.out < 0.45);
+      const moving = Math.abs(along) > 0.3 && c.out < 0.3;
+      const rest = c.low || moving ? Math.atan2(f.tx * c.side, f.tz * c.side) : Math.atan2(f.nx, f.nz);
+      this.yaw = dampAngle(this.yaw, this.aiming ? intent.face : rest, this.aiming ? 22 : 12, h);
+    }
+    this.vx = (this.x - x0) / h;
+    this.vz = (this.z - z0) / h;
+    this.vy = 0;
+    this.y = city.layout.groundHeight(this.x, this.z);
+    return true;
   }
 
   private walk(h: number, intent: MoveIntent, vehicles: readonly Vehicle[]): void {
@@ -335,7 +466,9 @@ export class Player {
       }
     }
     f.stride = damp(f.stride ?? 0, stride, 12, dt);
-    f.crouch = damp(f.crouch ?? 0, this.crouched ? 1 : 0, 13, dt);
+    const tucked = this.crouched && this.cover?.arrived === true;
+    f.crouch = damp(f.crouch ?? 0, this.crouched ? (this.cover?.blind ? 0.6 : 1) : 0, 13, dt);
+    f.tuck = damp(f.tuck ?? 0, tucked && !this.cover?.blind ? 1 : 0, 13, dt);
     f.phase += way * dt * (moving * 2.1 + (moving > 0.2 ? 2.4 : 0)) * (moving > 4 ? 0.82 : 1);
     f.pose = this.roll > 0 ? 'roulade' : this.stun > 0 || this.health <= 0 ? 'chute' : this.grounded ? 'debout' : 'air';
     if (this.roll > 0) f.tilt = (1 - this.roll / ROLL_TIME) * Math.PI * 2;

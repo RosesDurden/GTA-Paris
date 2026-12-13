@@ -12,7 +12,8 @@ const COMMANDS = `
     <div><kbd>R</kbd> recharger</div>
     <div><kbd>1</kbd>…<kbd>5</kbd> ou molette : changer d’arme</div>
     <div><kbd>G</kbd> lancer une grenade</div>
-    <div><kbd>C</kbd> s’accroupir, se mettre à couvert</div>
+    <div><kbd>A</kbd> se mettre à couvert, quitter l’abri</div>
+    <div><kbd>C</kbd> s’accroupir</div>
     <div><kbd>Maj</kbd> courir</div>
     <div><kbd>Espace</kbd> sauter, roulade en visant, frein à main</div>
     <div><kbd>F</kbd> monter, descendre de voiture</div>

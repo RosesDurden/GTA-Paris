@@ -127,7 +127,7 @@ export class RaiderPack {
   stop(): void {
     for (const car of this.cars) {
       this.abandon(car);
-      car.squad.hostile = false;
+      this.world.fighters.disperse(car.squad);
     }
     this.cars.length = 0;
   }

@@ -309,7 +309,9 @@ export class Story {
         police.alert(player.position);
         break;
     }
-    this.events.toast(s.text);
+    // L'objectif reste affiché en haut : le premier combat présente plutôt la mise à couvert.
+    const lesson = s.kind === 'combat' && this.chapter === CHAPTERS[0];
+    this.events.toast(lesson ? 'A : se mettre à couvert. Visez pour sortir et tirer.' : s.text);
     this.events.chime('etape');
   }
 
