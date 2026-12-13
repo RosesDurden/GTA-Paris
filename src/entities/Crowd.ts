@@ -32,6 +32,10 @@ export interface Look {
   scale: number;
   /** Gilet de protection ou gilet sans manches. */
   vest?: Color;
+  /** Cheveux aux épaules. */
+  long?: boolean;
+  /** Moustache, de la couleur des cheveux. */
+  moustache?: boolean;
   /** Chien tenu en laisse, qui trotte à côté. */
   dog?: Color;
 }
@@ -71,6 +75,10 @@ export interface Figure {
   crouch?: number;
   /** Écart entre la marche et le regard, pour les pas de côté. */
   stride?: number;
+  /** Ouverture de la bouche quand le personnage parle, de 0 à 1. */
+  talk?: number;
+  /** Yeux clos. */
+  blink?: boolean;
 }
 
 const pick = <T>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)] as T;
@@ -90,17 +98,20 @@ export function randomLook(): Look {
     scarf: Math.random() < 0.25 ? new Color(pick(['#b33a32', '#d8b657', '#41698a', '#e6ddcb'])) : null,
     coat: Math.random() < 0.4,
     scale: 0.93 + Math.random() * 0.13,
+    long: Math.random() < 0.38,
+    moustache: Math.random() < 0.08,
   };
 }
 
 const FACE = new Color('#2a1a14');
+const MOUTH = new Color('#5c2620');
 const PARTS = [
-  'torso', 'hips', 'head', 'face', 'hair', 'hat', 'scarf', 'coat', 'upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'shoe',
+  'torso', 'hips', 'head', 'face', 'mouth', 'hair', 'longHair', 'moustache', 'hat', 'scarf', 'coat', 'upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'shoe',
   'vest', 'dog', 'bike', 'phone', 'camera', 'tray', 'accordion', 'loaf', 'bag', 'brush',
   'pistolet', 'mitraillette', 'pompe', 'carabine',
 ] as const;
 const PAIRED = new Set<string>(['upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'shoe']);
-const SHADOWLESS = new Set<string>(['hand', 'scarf', 'shoe', 'face', 'phone', 'camera', 'brush', 'loaf', 'vest']);
+const SHADOWLESS = new Set<string>(['hand', 'scarf', 'shoe', 'face', 'mouth', 'moustache', 'phone', 'camera', 'brush', 'loaf', 'vest']);
 /** Détails omis au loin. */
 const FINE_RANGE = 48;
 type Part = (typeof PARTS)[number];
@@ -180,14 +191,25 @@ const geometries = (): Record<Part, BufferGeometry> => ({
   carabine: gunGeometry('carabine'),
   torso: new LatheGeometry(TORSO.map(([r, y]) => new Vector2(r, y)), 16).scale(1.16, 1, 0.74),
   hips: new CapsuleGeometry(0.135, 0.07, 3, 10).rotateZ(Math.PI / 2).scale(1, 0.95, 0.88),
-  head: new SphereGeometry(0.112, 14, 12).scale(0.9, 1.16, 1).translate(0, 0.17, 0.01),
-  // Yeux, sourcils et bouche d'un seul tenant.
+  // Tête, cou, nez et oreilles.
+  head: solid([
+    new SphereGeometry(0.112, 18, 14).scale(0.9, 1.16, 1).translate(0, 0.17, 0.01),
+    new CylinderGeometry(0.05, 0.06, 0.17, 10).translate(0, 0.01, -0.008),
+    new SphereGeometry(0.019, 8, 6).scale(0.8, 1.35, 1).rotateX(-0.25).translate(0, 0.158, 0.122),
+    ...[-1, 1].map((s) => new SphereGeometry(0.025, 8, 6).scale(0.45, 1.15, 0.8).translate(s * 0.101, 0.17, 0.006)),
+  ]),
+  mouth: new SphereGeometry(0.02, 8, 6).scale(1, 0.2, 0.35),
+  longHair: solid([
+    new SphereGeometry(0.12, 14, 10).scale(1, 1.3, 0.62).translate(0, 0.1, -0.066),
+    ...[-1, 1].map((s) => new CapsuleGeometry(0.03, 0.15, 3, 8).scale(0.8, 1, 1.2).translate(s * 0.098, 0.1, -0.01)),
+  ]),
+  moustache: solid([-1, 1].map((s) => new SphereGeometry(0.02, 8, 6).scale(1.45, 0.5, 0.6).rotateZ(s * -0.28).translate(s * 0.022, 0.13, 0.112))),
+  // Yeux et sourcils d'un seul tenant.
   face: mergeGeometries([
     ...[-1, 1].flatMap((s) => [
       new SphereGeometry(0.0135, 8, 6).scale(1, 1.25, 0.6).translate(s * 0.037, 0.188, 0.113),
       new BoxGeometry(0.036, 0.008, 0.01).rotateZ(s * -0.1).translate(s * 0.038, 0.217, 0.112),
     ]),
-    new BoxGeometry(0.036, 0.007, 0.01).translate(0, 0.115, 0.1),
   ]),
   hair: new SphereGeometry(0.122, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(0.94, 1.12, 1.06).rotateX(-0.42).translate(0, 0.185, -0.004),
   hat: new SphereGeometry(0.155, 14, 8).scale(1, 0.36, 1.04).rotateZ(0.16).translate(0.018, 0.3, -0.012),
@@ -481,7 +503,16 @@ export class CrowdRenderer {
     this.attach(this.head, this.torso, 0, 0.53, 0.01, -(lean + bend) * 0.8 + (armed ? armed.pitch * 0.8 * aiming : 0) + nod);
     this.put('head', this.head, look.skin);
     this.put('hair', this.head, look.hair);
-    if (this.fine) this.put('face', this.head, FACE);
+    if (look.long) this.put('longHair', this.head, look.hair);
+    if (this.fine) {
+      if (look.moustache) this.put('moustache', this.head, look.hair);
+      const open = f.talk ?? 0;
+      this.attach(this.gun, this.head, 0, 0.106 - open * 0.004, 0.104, 0.2).scale(this.s.set(1 - open * 0.3, 1 + open * 3.4, 1));
+      this.put('mouth', this.gun, MOUTH);
+      // Paupières closes : les yeux s'aplatissent.
+      if (f.blink) this.put('face', this.attach(this.gun, this.head, 0, 0.158, 0, 0).scale(this.s.set(1, 0.16, 1)), FACE);
+      else this.put('face', this.head, FACE);
+    }
     if (look.hat) this.put('hat', this.head, look.hat);
     if (look.scarf && this.fine) this.put('scarf', this.head, look.scarf);
     if (look.dog && f.pose === 'debout') {

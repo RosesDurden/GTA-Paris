@@ -64,6 +64,20 @@ export class Arsenal {
     return true;
   }
 
+  /** Garantit des armes chargées et de quoi tenir : début de chapitre ou reprise. */
+  equip(guns: readonly GunId[]): void {
+    for (const id of guns) {
+      this.give(id);
+      const slot = this.slots.get(id) as Slot;
+      slot.magazine = WEAPONS[id].magazine;
+      slot.reserve = Math.max(slot.reserve, WEAPONS[id].pickup * 2);
+    }
+    this.grenades = Math.max(this.grenades, 3);
+    this.reloading = 0;
+    const best = guns[guns.length - 1];
+    if (best) this.select(best);
+  }
+
   /** Munitions pour toutes les armes possédées. */
   supply(share = 1): void {
     for (const [id, slot] of this.slots) {

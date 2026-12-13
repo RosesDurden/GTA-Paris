@@ -22,6 +22,18 @@ const CHORDS: readonly [number, number, number][] = [
   [38, 62, 65], [38, 62, 65], [38, 62, 65], [38, 60, 65], [40, 59, 62], [40, 59, 62], [45, 60, 64], [45, 60, 64],
 ];
 
+/** Couleur musicale d'une scène ou d'une mission. */
+export type Mood = 'calme' | 'tension' | 'triste' | 'triomphe' | 'action';
+
+/** Durée d'un temps, accords tenus (notes MIDI, basse en tête) et caractère, par ambiance. */
+const SCORES: Record<Mood, { beat: number; pulse: boolean; arpeggio: boolean; chords: readonly (readonly number[])[] }> = {
+  calme: { beat: 0.62, pulse: false, arpeggio: true, chords: [[45, 60, 64, 69], [41, 57, 60, 65], [48, 60, 64, 67], [43, 59, 62, 67]] },
+  tension: { beat: 0.55, pulse: true, arpeggio: false, chords: [[38, 57, 62, 65], [38, 58, 62, 65], [38, 56, 62, 65], [37, 57, 61, 64]] },
+  triste: { beat: 0.8, pulse: false, arpeggio: true, chords: [[38, 57, 62, 65], [34, 58, 62, 65], [43, 55, 58, 62], [33, 57, 61, 64]] },
+  triomphe: { beat: 0.48, pulse: true, arpeggio: true, chords: [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 60, 65, 69]] },
+  action: { beat: 0.25, pulse: true, arpeggio: false, chords: [[33, 45, 52, 57], [33, 45, 52, 57], [29, 45, 53, 57], [31, 47, 50, 55]] },
+};
+
 interface Voice {
   gain: GainNode;
 }
@@ -45,6 +57,10 @@ export class AudioSystem {
   private lastPing = 0;
   private music!: GainNode;
   private musicLevel = 0;
+  private score!: GainNode;
+  private mood: Mood | null = null;
+  private bar = 0;
+  private nextBar = 0;
 
   /** À appeler depuis un clic : les navigateurs bloquent l'audio avant tout geste de l'utilisateur. */
   start(): void {
@@ -71,6 +87,9 @@ export class AudioSystem {
     this.wind = this.noiseLoop(ctx, 'lowpass', 500, 0.5);
     this.buildAmbience(ctx);
     this.buildMusic(ctx);
+    this.score = this.voice(ctx);
+    this.score.gain.value = 1;
+    this.conduct();
   }
 
   /** Accordéon des rues, joué en boucle et audible seulement près des musiciens. */
@@ -123,6 +142,84 @@ export class AudioSystem {
       setTimeout(loop, 300);
     };
     loop();
+  }
+
+  /** Change la musique de scène ; null l'arrête. */
+  setMood(mood: Mood | null): void {
+    if (mood === this.mood) return;
+    this.mood = mood;
+    this.bar = 0;
+    const { ctx } = this;
+    if (!ctx) return;
+    // L'ancienne musique s'éteint pendant que la nouvelle entre sur sa propre voie.
+    this.score.gain.setTargetAtTime(0, ctx.currentTime, 0.35);
+    this.score = this.voice(ctx);
+    this.score.gain.value = 1;
+    this.nextBar = ctx.currentTime + 0.25;
+  }
+
+  /** Programme les mesures à venir de la musique de scène. */
+  private conduct(): void {
+    const { ctx, mood } = this;
+    if (ctx?.state === 'running' && mood) {
+      const { beat, pulse, arpeggio, chords } = SCORES[mood];
+      if (this.nextBar < ctx.currentTime) this.nextBar = ctx.currentTime + 0.05;
+      while (this.nextBar < ctx.currentTime + 0.8) {
+        const t = this.nextBar;
+        const action = mood === 'action';
+        const [bass = 45, ...upper] = chords[(action ? this.bar >> 1 : this.bar) % chords.length] ?? [];
+        const length = beat * 4;
+        if (!action) for (const m of upper) this.tone(m, t, length * 1.1, 0.035, 'triangle', 0.35);
+        this.tone(bass, t, length, 0.07, 'sine', 0.05);
+        if (arpeggio) [0, 1, 2, 1].forEach((k, n) => this.tone((upper[k] ?? 60) + 12, t + n * beat, beat * 1.8, 0.03, 'sine', 0.01));
+        if (action) {
+          for (let k = 0; k < 4; k++) this.tone(bass, t + k * beat, beat * 0.7, 0.06, 'sawtooth', 0.01);
+          if (this.bar % 2 === 0) for (const m of upper) this.tone(m, t, beat * 0.9, 0.018, 'sawtooth', 0.01);
+        }
+        if (pulse) for (const n of [0, 2]) this.tone(mood === 'tension' ? 26 : 31, t + n * beat, 0.2, 0.16, 'sine', 0.005);
+        this.bar++;
+        this.nextBar += length;
+      }
+    }
+    setTimeout(() => this.conduct(), 250);
+  }
+
+  private tone(midi: number, at: number, duration: number, level: number, type: OscillatorType, attack: number): void {
+    const { ctx } = this;
+    if (!ctx) return;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + attack);
+    g.gain.setTargetAtTime(0, at + Math.max(attack, duration * 0.6), duration * 0.16);
+    o.connect(g).connect(this.score);
+    o.start(at);
+    o.stop(at + duration * 1.6);
+  }
+
+  /** Syllabe d'une voix synthétique, pour accompagner les sous-titres. */
+  babble(pitch: number): void {
+    const { ctx } = this;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    const f = pitch * (0.9 + Math.random() * 0.25);
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.linearRampToValueAtTime(f * (0.9 + Math.random() * 0.16), t + 0.09);
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.value = 450 + Math.random() * 1100;
+    formant.Q.value = 3;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+    g.gain.linearRampToValueAtTime(0, t + 0.1);
+    o.connect(formant).connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + 0.12);
   }
 
   private voice(ctx: AudioContext): GainNode {

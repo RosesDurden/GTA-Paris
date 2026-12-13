@@ -11,7 +11,7 @@ import { CombatSystem } from '../systems/CombatSystem';
 import { Effects } from '../systems/Effects';
 import type { Fighter } from '../systems/FighterSystem';
 import { Fleet, type HumanObstacle } from '../systems/Fleet';
-import { Beacon, MissionSystem } from '../systems/MissionSystem';
+import { Beacon, MissionSystem, type MissionEvents } from '../systems/MissionSystem';
 import { PedestrianSystem } from '../systems/PedestrianSystem';
 import { PickupSystem, type Pickup } from '../systems/PickupSystem';
 import { PoliceSystem } from '../systems/PoliceSystem';
@@ -20,6 +20,10 @@ import { StreetEvents } from '../systems/StreetEvents';
 import { StreetLife } from '../systems/StreetLife';
 import { TrafficSystem, type Viewer } from '../systems/TrafficSystem';
 import { WantedSystem } from '../systems/WantedSystem';
+import { Cinema } from '../story/Cinema';
+import { CHAPTERS, ROLES } from '../story/script';
+import { buildStages, loadProgress, Story } from '../story/Story';
+import { CinemaView } from '../ui/CinemaView';
 import { Hud } from '../ui/Hud';
 import { City } from '../world/City';
 import { Sky } from '../world/Sky';
@@ -30,6 +34,11 @@ const MAX_STEPS = 4;
 const SHOP_PRICE = 150;
 const DRIVE_BY: readonly string[] = ['pistolet', 'mitraillette'];
 const GRUMBLES = ['« Non mais ça va pas, non ? »', '« Et mon chapeau, alors ! »', '« Appelez un agent ! »', '« C’est un trottoir, ici ! »'];
+
+/** Ce qui interrompt la partie ; « objectif » est propre à l'histoire. */
+type Setback = 'police' | 'hopital' | 'objectif';
+/** Rayon dégagé autour d'une cinématique, en mètres. */
+const STAGE_RADIUS = 11;
 
 /** Chef d'orchestre : boucle de jeu, simulation à pas fixe et règles qui relient les systèmes. */
 export class Game {
@@ -42,6 +51,8 @@ export class Game {
   readonly traffic: TrafficSystem;
   readonly pedestrians: PedestrianSystem;
   readonly missions: MissionSystem;
+  readonly cinema: Cinema;
+  readonly story: Story;
   readonly arsenal = new Arsenal();
   readonly combat: CombatSystem;
   readonly pickups: PickupSystem;
@@ -75,7 +86,7 @@ export class Game {
   private readonly projected = new Vector3();
   private skid = 0;
   /** Compte à rebours avant réapparition (interpellation ou hôpital). */
-  private respawn: { timer: number; reason: 'police' | 'hopital' } | null = null;
+  private respawn: { timer: number; reason: Setback } | null = null;
 
   constructor(container: HTMLElement) {
     this.pipeline = new RenderPipeline(container);
@@ -86,8 +97,9 @@ export class Game {
     this.scene.add(this.city.group);
     this.physics = new PhysicsWorld(this.city.colliders);
     this.fleet = new Fleet(this.scene, this.physics, this.city);
-    const offers = MissionSystem.offerSpots(this.city.layout);
-    this.traffic = new TrafficSystem(this.city, this.fleet, offers);
+    // Ni voiture garée dans un halo de mission, ni devant un lieu du récit.
+    const reserved = [...MissionSystem.offerSpots(this.city.layout), ...[...buildStages(this.city).values()].map((s) => s.curb)];
+    this.traffic = new TrafficSystem(this.city, this.fleet, reserved);
     this.pedestrians = new PedestrianSystem(this.city);
     this.hud = new Hud(container, this.city.layout);
 
@@ -109,7 +121,7 @@ export class Game {
         this.audio.tick(kind);
       },
       civilianHit: (p, byPlayer) => {
-        if (byPlayer && p.state === 'ko') this.wanted.report(this.missions.fighting ? 5 : 22);
+        if (byPlayer && p.state === 'ko') this.wanted.report(this.quest.fighting ? 5 : 22);
       },
       vehicleHit: (v, byPlayer) => this.onVehicleHit(v, byPlayer),
       fighterKilled: (f, byPlayer) => this.onFighterKilled(f, byPlayer),
@@ -120,13 +132,34 @@ export class Game {
     this.police = new PoliceSystem(this.city, this.fleet, this.traffic, this.wanted, fighters);
     this.police.onCarFire = (v, weapon) => this.fireFromCar(v, weapon);
     this.pickups = new PickupSystem(this.scene, this.city);
-    this.missions = new MissionSystem(this.scene, this.city, this.fleet, this.traffic, fighters, this.pickups, {
+    const world = { city: this.city, fleet: this.fleet, traffic: this.traffic, fighters };
+    const feedback: MissionEvents = {
       message: (title, detail) => this.hud.announce(title, detail),
       toast: (text) => this.hud.toast(text),
       chime: (kind) => this.audio.chime(kind),
       reward: (gun) => this.giveGun(gun),
       carFire: (v, weapon) => this.fireFromCar(v, weapon),
-    });
+    };
+    this.missions = new MissionSystem(this.scene, world, this.pickups, feedback);
+    this.cinema = new Cinema(this.city, ROLES, this.effects, this.audio, new CinemaView(container, (visible) => (this.hud.hidden = !visible)));
+    this.story = new Story(
+      this.scene,
+      { ...world, player: this.player, pickups: this.pickups, police: this.police, wanted: this.wanted, audio: this.audio, cinema: this.cinema },
+      {
+        ...feedback,
+        reward: (gun) => {
+          this.giveGun(gun);
+          this.arsenal.select(gun);
+        },
+        defeat: (reason) => this.knockOut('objectif', reason),
+        moved: () => {
+          this.crouching = false;
+          this.rig.snap(this.player.yaw);
+        },
+        equip: (guns) => this.arsenal.equip(guns),
+        finished: () => this.hud.announce('Histoire terminée', 'Paris est à vous : les missions libres vous attendent.', 7),
+      },
+    );
     this.events = new StreetEvents(this.city, this.fleet, fighters, (text) => this.hud.toast(text));
     this.life = new StreetLife(this.scene, this.city, this.pedestrians, this.effects, this.audio);
     this.player.armed = this.arsenal.armed;
@@ -167,7 +200,16 @@ export class Game {
   }
 
   start(): void {
-    this.hud.showTitle(() => this.resume());
+    const progress = loadProgress();
+    const names = CHAPTERS.map((c) => `${c.title} · ${c.name}`);
+    this.hud.showTitle({
+      chapters: names,
+      unlocked: progress.unlocked,
+      saved: progress.current ? (names[progress.current.chapter] ?? null) : null,
+      onContinue: () => this.play(() => this.story.resume()),
+      onChapter: (k) => this.play(() => this.story.begin(k)),
+      onFree: () => this.resume(),
+    });
     this.last = performance.now();
     this.pipeline.renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
@@ -175,6 +217,11 @@ export class Game {
       this.frame(dt);
       if (!this.paused) this.pipeline.adapt(dt);
     });
+  }
+
+  private play(launch: () => void): void {
+    this.resume();
+    launch();
   }
 
   private resume(): void {
@@ -190,7 +237,12 @@ export class Game {
     this.input.enabled = false;
     this.input.clear();
     this.audio.pause();
-    this.hud.showPause(() => this.resume());
+    this.hud.showPause({
+      onResume: () => this.resume(),
+      onRetry: this.story.running && this.playerActive ? () => this.play(() => this.story.retry()) : null,
+      // Repartir d'une page neuve remet toute la ville dans son état initial.
+      onQuit: () => window.location.reload(),
+    });
   }
 
   private readonly resize = (): void => {
@@ -209,6 +261,7 @@ export class Game {
   /** Une image : simulation à pas fixe, puis interpolation visuelle et rendu. */
   frame(dt: number, render = true): void {
     if (!this.paused) {
+      if (this.cinema.active) this.cinema.update(dt, this.input);
       this.handleKeys();
       this.accumulator = Math.min(this.accumulator + dt, FIXED_STEP * MAX_STEPS);
       while (this.accumulator >= FIXED_STEP) {
@@ -223,6 +276,16 @@ export class Game {
 
   private get playerDown(): boolean {
     return this.respawn !== null;
+  }
+
+  /** Le joueur a la main : ni K.-O., ni cinématique. */
+  private get playerActive(): boolean {
+    return !this.playerDown && !this.cinema.active;
+  }
+
+  /** Mission suivie : l'histoire si elle est en cours, sinon les missions libres. */
+  private get quest(): Story | MissionSystem {
+    return this.story.running ? this.story : this.missions;
   }
 
   private handleKeys(): void {
@@ -242,13 +305,13 @@ export class Game {
       if (wheel) changed = arsenal.cycle(Math.sign(wheel)) || changed;
     }
     if (changed) this.audio.reload();
-    if (this.playerDown) return;
+    if (!this.playerActive) return;
     if (reload && arsenal.reload()) this.audio.reload();
     if (crouch && player.mode === 'pied') this.crouching = !this.crouching;
     if (grenade && arsenal.grenades > 0 && player.mode === 'pied' && !player.stunned) {
       arsenal.grenades--;
       this.combat.throwGrenade();
-      if (!this.missions.fighting) this.police.provoke();
+      if (!this.quest.fighting) this.police.provoke();
     }
     if (buy) this.buy();
     if (!enter) return;
@@ -338,16 +401,16 @@ export class Game {
   }
 
   private onVehicleHit(v: Vehicle, byPlayer: boolean): void {
-    if (v.damage >= 100) this.missions.targetDestroyed(v);
-    if (!byPlayer || v === this.missions.chaseTarget) return;
+    if (v.damage >= 100) this.quest.targetDestroyed(v);
+    if (!byPlayer || v === this.quest.chaseTarget) return;
     if (v.driver === 'police') this.wanted.report(2.5);
-    else if (v.driver === 'civil') this.wanted.report(this.missions.fighting ? 0.3 : 1.5);
+    else if (v.driver === 'civil') this.wanted.report(this.quest.fighting ? 0.3 : 1.5);
   }
 
   private onFighterKilled(f: Fighter, byPlayer: boolean): void {
     const { faction } = f.squad;
     if (byPlayer && faction === 'police') this.wanted.report(20);
-    else if (byPlayer && !this.missions.fighting) this.wanted.report(2);
+    else if (byPlayer && !this.quest.fighting) this.wanted.report(2);
     if (faction === 'police' && !byPlayer) return;
     const near = (): Vec2 => ({ x: f.x + Math.random() - 0.5, z: f.z + Math.random() - 0.5 });
     const roll = Math.random();
@@ -372,13 +435,13 @@ export class Game {
     if (vehicle) {
       // L'épave n'a plus de conducteur, quel qu'il soit.
       if (vehicle.driver === 'police') this.police.release(vehicle);
-      this.missions.targetDestroyed(vehicle);
+      this.quest.targetDestroyed(vehicle);
       if (vehicle !== this.player.vehicle) this.traffic.release(vehicle);
       vehicle.driver = 'aucun';
     }
     if (byPlayer) {
-      if (!this.missions.fighting) this.police.provoke();
-      this.wanted.report(this.missions.fighting ? 2 : 15);
+      if (!this.quest.fighting) this.police.provoke();
+      this.wanted.report(this.quest.fighting ? 2 : 15);
     }
   }
 
@@ -451,7 +514,7 @@ export class Game {
     this.rig.addShake(kick * 4);
     this.combat.fighters.provoke(player.position.x, player.position.z, 20);
     // Des témoins finissent par appeler la police, sauf dans le quartier général d'une bande.
-    if (this.missions.fighting && this.wanted.level < 2) return;
+    if (this.quest.fighting && this.wanted.level < 2) return;
     this.police.provoke();
     this.wanted.report(0.8);
   }
@@ -465,7 +528,10 @@ export class Game {
     } else if (occupied) {
       this.wanted.report(7);
     }
-    if (this.missions.chaseTarget === v) this.missions.fail('Le fuyard a abandonné sa voiture.');
+    if (this.quest.chaseTarget === v) {
+      if (this.story.running) this.story.targetBoarded();
+      else this.missions.fail('Le fuyard a abandonné sa voiture.');
+    }
     this.traffic.release(v);
     if (occupied) this.ejectDriver(v);
     v.controls.handbrake = true;
@@ -498,9 +564,9 @@ export class Game {
     this.humans.length = 0;
     this.pedestrians.humans(this.humans);
     this.combat.fighters.humans(this.humans);
-    if (player.mode === 'pied' || player.mode === 'monte') this.humans.push({ x: player.x, z: player.z, isPlayer: true });
+    if (!this.cinema.active && (player.mode === 'pied' || player.mode === 'monte')) this.humans.push({ x: player.x, z: player.z, isPlayer: true });
 
-    const active = !this.playerDown;
+    const active = this.playerActive;
     this.combat.refresh(active);
     const up = this.handleWeapon(h, active);
     if (input.run && !up && input.moveY !== 0) this.crouching = false;
@@ -536,7 +602,7 @@ export class Game {
 
     this.traffic.fixedUpdate(this.humans);
     this.police.fixedUpdate(player, this.viewer, active);
-    this.missions.fixedUpdate(player);
+    this.quest.fixedUpdate(player);
     for (const v of this.fleet.vehicles) v.fixedUpdate();
     this.physics.step();
     for (const v of this.fleet.vehicles) v.afterStep();
@@ -566,8 +632,8 @@ export class Game {
       if (speed > 2) this.rig.addShake(clamp(speed / 18, 0.12, 0.9));
       if (speed > 8) this.player.hurt((speed - 8) * 0.8);
       if (!b) continue;
-      if (b === this.missions.chaseTarget) {
-        this.missions.registerHit(speed);
+      if (b === this.quest.chaseTarget) {
+        this.quest.registerHit(speed);
         continue;
       }
       // Seuls les chocs provoqués par le joueur comptent.
@@ -613,11 +679,11 @@ export class Game {
     const center = player.position;
     const own = player.mode === 'conduit' ? player.vehicle : null;
     this.noiseTimer -= dt;
-    this.combat.fighters.update(dt, player, !this.playerDown);
+    this.combat.fighters.update(dt, player, this.playerActive);
     this.combat.update(dt);
-    this.events.update(dt, center, this.missions.running || wanted.level >= 3);
+    this.events.update(dt, center, this.quest.running || wanted.level >= 3);
     this.life.update(dt, this.time, center, this.fleet.vehicles);
-    this.pickups.update(dt, this.time, center, player.mode === 'pied' && !this.playerDown ? 1.4 : 0, (p) => this.take(p));
+    this.pickups.update(dt, this.time, center, player.mode === 'pied' && this.playerActive ? 1.4 : 0, (p) => this.take(p));
     this.city.update(dt, center.x, center.z);
     this.pedestrians.update(dt, center, this.fleet.vehicles, own);
     for (const hit of this.pedestrians.hits) {
@@ -633,7 +699,11 @@ export class Game {
     const before = wanted.level;
     wanted.update(dt, this.police.seen);
     if (before > 0 && wanted.level === 0) this.hud.toast('Vous avez semé la police.');
-    if (!this.playerDown) this.missions.update(dt, this.time, player, this.viewer);
+    wanted.muted = this.story.scripted;
+    if (this.story.running) {
+      this.missions.hide();
+      if (!this.playerDown) this.story.update(dt, this.time, this.viewer);
+    } else if (!this.playerDown) this.missions.update(dt, this.time, player, this.viewer);
     this.vehicleEffects(dt);
     this.effects.update(dt);
 
@@ -647,17 +717,24 @@ export class Game {
     this.pipeline.drain = this.respawn ? clamp(1 - (this.respawn.timer - 2) / 0.8, 0, 1) : 0;
   }
 
-  private knockOut(reason: 'police' | 'hopital'): void {
+  private knockOut(reason: Setback, detail = ''): void {
     this.respawn = { timer: 3.4, reason };
     this.crouching = false;
-    this.missions.fail(reason === 'police' ? 'Vous avez été interpellé.' : 'Vous êtes hors d’état de continuer.');
-    if (reason === 'police') this.hud.announce('Au poste !', 'La police vous a interpellé.', 3.4);
+    if (!this.story.running) this.missions.fail(reason === 'police' ? 'Vous avez été interpellé.' : 'Vous êtes hors d’état de continuer.');
+    if (reason === 'objectif') this.hud.announce('Mission échouée', detail, 3.4);
+    else if (reason === 'police') this.hud.announce('Au poste !', 'La police vous a interpellé.', 3.4);
     else this.hud.announce('K.-O.', 'Direction l’Hôtel-Dieu.', 3.4);
     this.audio.chime('perdu');
   }
 
-  private recover(reason: 'police' | 'hopital'): void {
+  private recover(reason: Setback): void {
     const { player, city } = this;
+    if (this.story.running) {
+      this.respawn = null;
+      this.hud.fade = false;
+      this.story.retry();
+      return;
+    }
     const fee = Math.min(player.money, reason === 'police' ? 100 : 60);
     player.money -= fee;
     player.health = 100;
@@ -724,18 +801,26 @@ export class Game {
     for (const v of fleet.vehicles) v.render(alpha, dt, this.time);
     const stepped = player.render(alpha, dt);
     if (stepped && !this.paused) this.audio.step(player.figure.gait > 1.3);
-    const aiming = this.input.aim && !this.playerDown && !player.rolling && (player.mode === 'pied' || player.mode === 'conduit') && this.arsenal.current !== 'poings';
+    const filming = this.cinema.active;
+    const aiming = this.input.aim && this.playerActive && !player.rolling && (player.mode === 'pied' || player.mode === 'conduit') && this.arsenal.current !== 'poings';
     this.rig.update(dt || 1 / 60, alpha, player, this.input.consumeMouse(), { aiming, armed: this.arsenal.current !== 'poings' });
+    if (filming) this.cinema.frame(this.rig.camera);
     this.rig.camera.updateMatrixWorld();
     this.combat.updateAim(this.rig.camera);
     this.effects.resize(this.pipeline.renderer.domElement.height, this.rig.camera.fov);
     this.sky.update(player.position.x, player.position.z, this.rig.camera.position);
 
     this.figures.length = 0;
-    if (player.visible) this.figures.push(player.figure);
-    this.figures.push(...this.combat.fighters.all, ...this.pedestrians.riders, ...this.pedestrians.all);
+    this.figures.push(...this.cinema.figures, ...this.story.extras);
+    if (player.visible && !filming) this.figures.push(player.figure);
+    const set = this.cinema.center;
+    const others = [...this.combat.fighters.all, ...this.pedestrians.riders, ...this.pedestrians.all];
+    // Les passants n'entrent pas dans le champ d'une scène.
+    this.figures.push(...(set ? others.filter((f) => Math.hypot(f.x - set.x, f.z - set.z) > STAGE_RADIUS) : others));
     const eye = this.rig.camera.position;
-    this.crowd.render(this.figures, { x: eye.x, z: eye.z, dirX: Math.sin(this.rig.yaw), dirZ: Math.cos(this.rig.yaw) });
+    const gaze = this.rig.camera.getWorldDirection(this.projected);
+    const flat = Math.hypot(gaze.x, gaze.z) || 1;
+    this.crowd.render(this.figures, { x: eye.x, z: eye.z, dirX: gaze.x / flat, dirZ: gaze.z / flat });
     this.shopBeacons.forEach((b) => b.update(this.time));
     this.updateBeacons();
     this.updateHud(dt);
@@ -755,7 +840,7 @@ export class Game {
   }
 
   private updateHud(dt: number): void {
-    const { player, wanted, missions } = this;
+    const { player, wanted, quest } = this;
     const v = player.vehicle;
     const driving = player.mode === 'conduit' && v !== null;
     const near = player.mode === 'pied' && !this.playerDown ? this.enterable() : null;
@@ -788,7 +873,7 @@ export class Game {
           ? { key: 'F', text: near.driver === 'aucun' ? `Monter : ${near.spec.label}` : `Prendre le volant : ${near.spec.label}` }
           : null,
       arrest: this.playerDown ? 0 : this.police.arrest,
-      objective: missions.status,
+      objective: quest.status,
     });
     this.hud.minimap.update({
       center: p,
@@ -797,8 +882,8 @@ export class Game {
       speed: player.speed,
       vehicles: this.fleet.vehicles,
       ownVehicle: v,
-      offers: missions.offers,
-      goal: missions.goal,
+      offers: this.story.running ? [] : this.missions.offers,
+      goal: quest.goal,
       fighters: this.combat.fighters.all
         .filter((f) => !f.dead)
         .map((f) => ({ x: f.x, z: f.z, tone: this.combat.fighters.hostileToPlayer(f) ? ('hostile' as const) : f.squad.faction === 'police' ? ('police' as const) : ('neutre' as const) })),

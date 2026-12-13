@@ -14,15 +14,12 @@ import type { Vec2 } from '../core/math';
 import type { Player } from '../entities/Player';
 import type { GunId } from '../entities/Weapons';
 import type { Vehicle } from '../entities/Vehicle';
-import type { City } from '../world/City';
 import { CityLayout, type Block } from '../world/CityLayout';
 import { canvas } from '../world/textures';
-import { FACTION_LABEL, type Faction, type FighterSystem, type Squad } from './FighterSystem';
-import type { Fleet } from './Fleet';
-import { LaneDriver } from './LaneDriver';
+import { HITS_NEEDED, RaiderPack, ringGuards, spawnRunaway, weaponFor, type EncounterWorld } from './Encounters';
+import { FACTION_LABEL, type Faction, type Squad } from './FighterSystem';
 import type { Pickup, PickupSystem } from './PickupSystem';
-import { CrewedCar, type Quarry } from './Pursuit';
-import type { TrafficSystem, Viewer } from './TrafficSystem';
+import type { Viewer } from './TrafficSystem';
 
 export type MissionKind = 'livraison' | 'poursuite' | 'assaut' | 'butin';
 
@@ -113,14 +110,10 @@ interface Heist {
   squad: Squad;
   bag: Pickup | null;
   stash: Vec2;
-  raiders: CrewedCar[];
-  sent: number;
-  timer: number;
-  gun: number;
+  raiders: RaiderPack | null;
   time: null;
 }
 
-const HITS_NEEDED = 3;
 const WAVES = [4, 5, 6] as const;
 const RAIDERS = 4;
 
@@ -131,7 +124,7 @@ export const MISSION_COLORS: Record<MissionKind, string> = {
   butin: '#ff9c3d',
 };
 
-/** Missions libres : livraison chronométrée et course-poursuite. */
+/** Missions libres : livraisons, courses-poursuites, assauts et sacoches à voler. */
 export class MissionSystem {
   readonly offers: MissionOffer[];
   private readonly offerBeacons: Beacon[] = [];
@@ -143,14 +136,11 @@ export class MissionSystem {
 
   constructor(
     scene: Scene,
-    private readonly city: City,
-    private readonly fleet: Fleet,
-    private readonly traffic: TrafficSystem,
-    private readonly fighters: FighterSystem,
+    private readonly world: EncounterWorld,
     private readonly pickups: PickupSystem,
     private readonly events: MissionEvents,
   ) {
-    this.offers = MissionSystem.offerSpots(city.layout);
+    this.offers = MissionSystem.offerSpots(world.city.layout);
     for (const o of this.offers) {
       const b = new Beacon(MISSION_COLORS[o.kind]);
       b.group.position.set(o.x, 0, o.z);
@@ -175,6 +165,11 @@ export class MissionSystem {
       { ...spot(4, 3, 30), kind: 'butin', title: 'La sacoche du Canal', lair: [4, 4], faction: 'canal' },
       { ...spot(0, 3, 50), kind: 'butin', title: 'Le magot des Corbeaux', lair: [0, 3], faction: 'corbeaux' },
     ];
+  }
+
+  /** Masque les halos pendant l'histoire. */
+  hide(): void {
+    for (const b of this.offerBeacons) b.group.visible = false;
   }
 
   get running(): boolean {
@@ -212,32 +207,22 @@ export class MissionSystem {
       : { text: `Stoppez la voiture en fuite : ${a.hits} / ${HITS_NEEDED} chocs, ou tirez`, time: a.time };
   }
 
-  private weaponFor(wave: number): GunId {
-    const pool: GunId[][] = [
-      ['pistolet', 'pistolet', 'mitraillette'],
-      ['pistolet', 'mitraillette', 'pompe'],
-      ['mitraillette', 'pompe', 'carabine'],
-    ];
-    const p = pool[Math.min(wave, 2)] as GunId[];
-    return p[Math.floor(Math.random() * p.length)] as GunId;
-  }
-
   private startFight(offer: MissionOffer): void {
     const [i, j] = offer.lair as [number, number];
-    const block = this.city.layout.block(i, j) as Block;
+    const block = this.world.city.layout.block(i, j) as Block;
     const faction = offer.faction as Faction;
     const zone = { x: (block.x0 + block.x1) / 2, z: (block.z0 + block.z1) / 2 };
-    const squad = this.fighters.squad(faction, zone, 60, 'mission', offer.kind === 'assaut');
+    const squad = this.world.fighters.squad(faction, zone, 60, 'mission', offer.kind === 'assaut');
     if (offer.kind === 'assaut') {
       this.active = { kind: 'assaut', faction, block, zone, squad, wave: 1, pause: 0, away: 0, time: null };
-      this.guard(squad, zone, WAVES[0], 0);
+      ringGuards(this.world.fighters, squad, zone, WAVES[0], 0);
       this.events.message(offer.title, `Jardin occupé par ${FACTION_LABEL[faction].replace(/^L/, 'l')}. Repoussez trois vagues.`);
       return;
     }
     squad.purpose = 'repaire';
     squad.leash = 45;
-    this.guard(squad, zone, 5, 1);
-    const { layout } = this.city;
+    ringGuards(this.world.fighters, squad, zone, 5, 1);
+    const { layout } = this.world.city;
     let stash: Vec2 = layout.lanePoint(0, 0, { di: 1, dj: 0 }, 40, layout.h(0).parking);
     for (let guard = 0; guard < 80; guard++) {
       const a = Math.floor(Math.random() * (layout.cols - 1));
@@ -249,17 +234,8 @@ export class MissionSystem {
       break;
     }
     const bag = this.pickups.place('sacoche', { x: zone.x + 5.2, z: zone.z - 3.4 });
-    this.active = { kind: 'butin', faction, zone, squad, bag, stash, raiders: [], sent: 0, timer: 0, gun: 0, time: null };
+    this.active = { kind: 'butin', faction, zone, squad, bag, stash, raiders: null, time: null };
     this.events.message(offer.title, 'Prenez la sacoche au milieu du jardin, puis semez la bande.');
-  }
-
-  /** Dispose des gardes en cercle autour du bassin. */
-  private guard(squad: Squad, zone: Vec2, count: number, level: number): void {
-    for (let k = 0; k < count; k++) {
-      const a = (k / count) * 6.28 + Math.random() * 0.6;
-      const r = 6 + Math.random() * 7;
-      this.fighters.spawn(squad, { x: zone.x + Math.cos(a) * r, z: zone.z + Math.sin(a) * r }, this.weaponFor(level));
-    }
   }
 
   /** La vague suivante arrive par les angles du jardin les plus éloignés du joueur. */
@@ -275,7 +251,7 @@ export class MissionSystem {
     for (let k = 0; k < count; k++) {
       const c = corners[k % 2] as Vec2;
       const boss = a.wave === WAVES.length - 1 && k === 0;
-      this.fighters.spawn(a.squad, { x: c.x + (Math.random() - 0.5) * 5, z: c.z + (Math.random() - 0.5) * 5 }, boss ? 'carabine' : this.weaponFor(a.wave), boss ? { health: 300, armor: 60, boss } : {});
+      this.world.fighters.spawn(a.squad, { x: c.x + (Math.random() - 0.5) * 5, z: c.z + (Math.random() - 0.5) * 5 }, boss ? 'carabine' : weaponFor(a.wave), boss ? { health: 300, armor: 60, boss } : {});
     }
     a.wave++;
     this.events.chime('etape');
@@ -318,7 +294,7 @@ export class MissionSystem {
       a.squad.hostile = true;
       a.squad.purpose = 'mission';
       a.squad.leash = 80;
-      a.timer = 5;
+      a.raiders = new RaiderPack(this.world, a.faction, RAIDERS, (v, gun) => this.events.carFire(v, gun));
       this.events.chime('etape');
       this.events.toast('Sacoche récupérée ! Trouvez une voiture et filez.');
       return;
@@ -327,48 +303,12 @@ export class MissionSystem {
       this.win(player, 1100);
       return;
     }
-    a.timer -= dt;
-    if (a.timer <= 0 && a.sent < RAIDERS && a.raiders.length < 2) {
-      a.timer = 7;
-      const spot = this.traffic.findLane(viewer, 55, 130, p);
-      if (spot) {
-        const v = this.fleet.spawn('berline', a.faction === 'corbeaux' ? '#17141c' : '#5a2f14', spot.p.x, spot.p.z, spot.yaw);
-        v.driver = 'bande';
-        v.setSpeed(10);
-        const car = new CrewedCar(v, this.fighters, this.city, this.fleet, a.faction, 2, (squad, at) => this.fighters.spawn(squad, at, this.weaponFor(1)));
-        car.squad.hostile = true;
-        a.raiders.push(car);
-        a.sent++;
-      }
-    }
+    a.raiders?.update(dt, player, viewer);
   }
 
   /** Conduite des poursuivants, au pas fixe de la physique. */
   fixedUpdate(player: Player): void {
-    const a = this.active;
-    if (a?.kind !== 'butin') return;
-    const p = player.position;
-    const { x: vx, z: vz } = player.velocity;
-    const prey: Quarry = { ...p, vx, vz, speed: player.speed, onFoot: player.mode === 'pied', vehicle: player.vehicle };
-    for (const car of [...a.raiders]) {
-      if (car.lost || Math.hypot(car.vehicle.x - p.x, car.vehicle.z - p.z) > 200) {
-        this.abandon(car);
-        a.raiders.splice(a.raiders.indexOf(car), 1);
-        continue;
-      }
-      car.update(prey, p, 25, true, true);
-    }
-    a.gun -= 1 / 60;
-    if (a.gun > 0) return;
-    a.gun = 0.22 + Math.random() * 0.5;
-    const shooter = a.raiders.find((c) => !c.deployed && c.crew > 0 && c.driver.direct && Math.hypot(c.vehicle.x - p.x, c.vehicle.z - p.z) < 36);
-    if (shooter) this.events.carFire(shooter.vehicle, 'mitraillette');
-  }
-
-  private abandon(car: CrewedCar): void {
-    car.vehicle.driver = 'aucun';
-    car.squad.purpose = 'evenement';
-    car.squad.leash = 40;
+    if (this.active?.kind === 'butin') this.active.raiders?.fixedUpdate(player);
   }
 
   /** La voiture poursuivie est hors d'usage. */
@@ -384,7 +324,7 @@ export class MissionSystem {
       return;
     }
     if (offer.kind === 'livraison') {
-      const { layout } = this.city;
+      const { layout } = this.world.city;
       const stops: Vec2[] = [];
       let from: Vec2 = offer;
       let distance = 0;
@@ -402,36 +342,11 @@ export class MissionSystem {
       this.active = { kind: 'livraison', stops, index: 0, time: distance / 11.5 + 16 };
       this.events.message(offer.title, 'Livrez les quatre adresses avant la fin du chrono.');
     } else {
-      const target = this.spawnRunaway(player);
+      const target = spawnRunaway(this.world, player, '#0d0e11');
       this.active = { kind: 'poursuite', target, hits: 0, cooldown: 0, lost: 0, time: 110 };
       this.events.message(offer.title, 'Rattrapez la voiture en fuite et stoppez-la : trois chocs, ou en tirant.');
     }
     this.events.chime('etape');
-  }
-
-  private spawnRunaway(player: Player): Vehicle {
-    const { layout } = this.city;
-    const p = player.position;
-    const lane = LaneDriver.nearestLane(this.city, p.x, p.z, player.yaw);
-    const a = layout.node(lane.i, lane.j);
-    const b = layout.node(lane.i + lane.d.di, lane.j + lane.d.dj);
-    const length = Math.abs(b.x - a.x) + Math.abs(b.z - a.z);
-    const road = layout.roadFor(lane.i, lane.j, lane.d);
-    // Première place libre devant le joueur.
-    let along = Math.min(lane.along + 22, length - 14);
-    let spot = layout.lanePoint(lane.i, lane.j, lane.d, along, road.lanes[0] as number);
-    for (let k = 0; k < 5 && !this.fleet.isFree(spot.x, spot.z, 6); k++) {
-      along -= 7;
-      spot = layout.lanePoint(lane.i, lane.j, lane.d, along, road.lanes[0] as number);
-    }
-    for (const v of [...this.fleet.vehicles]) {
-      if (v !== player.vehicle && v.driver !== 'police' && Math.hypot(v.x - spot.x, v.z - spot.z) < 6) this.traffic.remove(v);
-    }
-    const v = this.fleet.spawn('berline', '#0d0e11', spot.x, spot.z, Math.atan2(lane.d.di, lane.d.dj));
-    v.driver = 'fuyard';
-    v.setSpeed(9);
-    this.traffic.assign(v, new LaneDriver(v, this.city, { ...lane, lane: 0, along }, { cruise: 17.5, turnSpeed: 8, reckless: true }));
-    return v;
   }
 
   /** Signalé par le jeu quand le joueur percute la voiture poursuivie. */
@@ -460,17 +375,14 @@ export class MissionSystem {
 
   private finish(): void {
     const a = this.active;
-    if (a?.kind === 'poursuite') this.traffic.release(a.target);
+    if (a?.kind === 'poursuite') this.world.traffic.release(a.target);
     if (a?.kind === 'assaut' || a?.kind === 'butin') {
       a.squad.purpose = 'evenement';
       a.squad.hostile = false;
     }
     if (a?.kind === 'butin') {
       if (a.bag) this.pickups.remove(a.bag);
-      for (const car of a.raiders) {
-        this.abandon(car);
-        car.squad.hostile = false;
-      }
+      a.raiders?.stop();
     }
     this.active = null;
     this.goalBeacon.group.visible = false;

@@ -10,13 +10,14 @@ import type { City } from '../world/City';
 import type { Fleet, HumanObstacle } from './Fleet';
 import { nextWaypoint } from './Pursuit';
 
-/** Deux bandes rivales inventées, et la police. */
-export type Faction = 'corbeaux' | 'canal' | 'police';
+/** Deux bandes rivales inventées, les hommes de main du commissaire, et la police. */
+export type Faction = 'corbeaux' | 'canal' | 'milice' | 'police';
 export type Purpose = 'repaire' | 'mission' | 'evenement' | 'equipage';
 
 export const FACTION_LABEL: Record<Faction, string> = {
   corbeaux: 'Les Corbeaux',
   canal: 'La bande du Canal',
+  milice: 'Les hommes de Hautecour',
   police: 'La police',
 };
 
@@ -130,6 +131,14 @@ const OUTFITS: Record<Faction, () => Partial<Look>> = {
     hat: Math.random() < 0.5 ? new Color('#8a4a1e') : null,
     coat: false,
   }),
+  milice: () => ({
+    top: new Color('#3a3f45'),
+    bottom: new Color('#26282c'),
+    vest: new Color('#14161a'),
+    scarf: null,
+    hat: Math.random() < 0.7 ? new Color('#14161a') : null,
+    coat: false,
+  }),
   police: () => ({
     top: new Color('#22345c'),
     bottom: new Color('#171d2e'),
@@ -165,11 +174,12 @@ export class FighterSystem {
     return s;
   }
 
-  spawn(squad: Squad, at: Vec2, weapon: GunId, options: { health?: number; armor?: number; boss?: boolean } = {}): Fighter {
+  spawn(squad: Squad, at: Vec2, weapon: GunId, options: { health?: number; armor?: number; boss?: boolean; look?: Look } = {}): Fighter {
     const free = this.city.colliders.resolveCircle(at, RADIUS);
     const look: Look = { ...randomLook(), ...OUTFITS[squad.faction]() };
     if (squad.faction === 'police' && options.armor) look.vest = new Color('#0e1424');
-    if (options.boss) {
+    if (options.look) Object.assign(look, options.look);
+    else if (options.boss) {
       look.scale = 1.12;
       look.hat = new Color('#c9a227');
     }
