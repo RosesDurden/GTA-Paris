@@ -36,8 +36,8 @@ Noms et âges provisoires.
 - **Passé en bref** : voir [`03-background.md`](03-background.md).
 - **Caractère** : directe, drôle, très rapide à juger, charme comme outil. Ne montre jamais qu'elle a peur.
 - **Désir** : rembourser une dette avant la fin du trimestre.
-- **Secret** : `[À DÉCIDER]` (piste : elle travaille déjà pour Castellan, ou pour la police).
-- **Relation à Étienne** : elle le choisit parce qu'il est le seul témoin qui ne crie pas. Elle y voit un complice docile, puis quelqu'un qu'elle ne veut plus perdre.
+- **Secret** : elle n'a rien d'une criminelle. Acculée financièrement, elle a glissé dans la délinquance pour survivre, et elle en a honte. Elle ne dit à personne combien elle s'y sent étrangère. Ce n'est **pas** une indic.
+- **Relation à Étienne** : elle le choisit parce qu'il est le seul témoin qui ne crie pas. Elle y voit un complice docile, puis quelqu'un qui la regarde sans la juger. Un lien romantique naît entre eux, lent, maladroit, avec de vrais moments de tendresse au milieu du danger.
 
 ## Kévin Brossard
 

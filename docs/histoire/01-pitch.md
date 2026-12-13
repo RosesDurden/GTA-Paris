@@ -6,7 +6,7 @@ Un employé de bureau au bout du rouleau, alcoolique et dépendant aux médicame
 
 ## Ton
 
-- Réaliste, sombre, par moments très drôle (humour noir, malaise).
+- **Comédie noire, drame réaliste, et beaucoup d'émotion** : on rit d'un malaise, puis on se prend une scène de tendresse ou de chagrin en pleine face.
 - Un Paris et une banlieue du quotidien : open space, supermarché, appartement minable, périph' la nuit.
 - Pas de héros : un homme abîmé qui se sent vivant pour la première fois depuis des années, et qui s'en sert pour ne pas regarder le reste.
 
@@ -15,14 +15,15 @@ Un employé de bureau au bout du rouleau, alcoolique et dépendant aux médicame
 1. **Liberté contre autodestruction** : fuir un quotidien qui l'étouffe, mais en remplaçant une prison par une autre.
 2. **Dépendances** : alcool, anxiolytiques, puis adrénaline et argent. Le jeu montre le manque comme une mécanique, pas un décor.
 3. **Humiliation** : la blague du bureau est le déclencheur. Qui regarde-t-on vraiment quand on rit de quelqu'un ?
-4. **Duo** : Sofia et lui se sauvent et se détruisent à tour de rôle.
+4. **Duo et amour** : Sofia et lui se sauvent et se détruisent à tour de rôle. Une histoire d'amour naît entre eux, au milieu de la dépendance, de la dette et du danger.
+5. **La pauvreté qui pousse au crime** : Sofia n'est pas une criminelle de vocation, elle a basculé par nécessité.
 
 ## Structure (proposition)
 
 | Acte | Idée | État |
 | --- | --- | --- |
 | Prologue | Bureau, humiliation, épicerie, braquage, « tu viens ? » | Écrit : [`04-prologue.md`](04-prologue.md) |
-| Acte 1 : Le mois en une nuit | Première livraison (cocaïne). Un mois de salaire pour une course. Il y prend goût | À écrire |
+| Acte 1 : Le mois en une nuit | Première livraison (cocaïne). Un mois de salaire pour une course. Il y prend goût | Brouillon : [`07-acte1.md`](07-acte1.md) |
 | Acte 2 : Plus rien à perdre | Il quitte son poste, s'enfonce, le milieu s'intéresse à lui, Sofia cache quelque chose | À écrire |
 | Acte 3 : La dette | Tout se retourne : trahison, police, choix du héros | À écrire |
 | Épilogue | Plusieurs fins possibles | `[À DÉCIDER]` |
@@ -30,5 +31,5 @@ Un employé de bureau au bout du rouleau, alcoolique et dépendant aux médicame
 ## Boucle de jeu visée
 
 - **Missions** : livraisons, braquages légers, fuites en voiture, fusillades (le prototype existant fournit déjà conduite, tir TPS, police, couverts).
-- **Jauge d'état du héros** (idée) : sobriété, fatigue, manque. Boire ou prendre un cachet aide à court terme (visée stabilisée, adrénaline) mais dégrade le reste.
+- **Jauge d'état du héros** (validé) : sobriété, fatigue, manque. Boire ou prendre un cachet aide à court terme (visée stabilisée, adrénaline) mais dégrade le reste. Visible dans le HUD, avec effets de gameplay (tremblements, vision floue).
 - **Vie civile** (idée) : l'appartement, le bureau, la voiture, comme contrepoint à la vie de criminel.

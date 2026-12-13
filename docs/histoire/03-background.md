@@ -27,15 +27,17 @@ Un Paris et une petite couronne d'aujourd'hui, à peine romancés. Le trafic y e
 
 | Année | Événement |
 | --- | --- |
-| 1996 | Naissance à Marseille. Mère espagnole, père inconnu. |
-| 2012 | Quitte la maison, vit chez une tante, petits vols. |
-| 2016 | Montée à Paris, travaille dans un bar de nuit. |
-| 2019 | Entre dans le réseau de Castellan comme « chauffeuse ». |
-| 2022 | Un convoi est saisi par la police. Castellan lui impute la perte : 38 000 €. |
+| 1996 | Naissance à Marseille. Mère espagnole, père absent. |
+| 2014 | Études de gestion interrompues pour travailler : sa mère tombe malade. |
+| 2018 | Monte à Paris. Chauffeuse VTC, puis livreuse. Vit au jour le jour. |
+| 2021 | Les frais de santé de sa mère s'accumulent. Un prêt, puis un deuxième, puis un troisième. |
+| 2022 | Plus aucune banque ne la suit. Elle emprunte 38 000 € à Castellan, qui lui propose de « s'acquitter en conduisant ». |
+| 2024 | Un convoi est saisi par la police. Castellan lui impute la perte, la dette remonte. |
 | 2025 | Elle rembourse par à-coups. Il lui reste 11 000 € à verser avant la fin de l'année. |
-| Aujourd'hui | Elle braque l'épicerie *pour la somme manquante*, pas pour le plaisir. |
+| Aujourd'hui | Elle braque l'épicerie *pour la somme manquante*, pas par goût du risque. |
 
-**Ce qu'elle cache** : `[À DÉCIDER]`. Voir `06-questions-ouvertes.md`.
+**Ce qu'elle cache** : elle n'est pas faite pour cette vie et le sait. Sa mère, toujours à Marseille, croit qu'elle travaille dans la logistique.
+Elle a choisi de n'en rien dire à Étienne, d'abord par fierté, ensuite par peur de le voir la regarder autrement.
 
 ## Le lieu du prologue
 

@@ -9,11 +9,12 @@ Documents d'écriture du jeu. Tout est en Markdown et modifiable librement : ce 
 | [`03-background.md`](03-background.md) | Passé des personnages, monde, chronologie |
 | [`04-prologue.md`](04-prologue.md) | Prologue scène par scène, avec dialogues |
 | [`05-dialogues.md`](05-dialogues.md) | Banque de répliques (ambiances, PNJ, radio, états du héros) |
-| [`06-questions-ouvertes.md`](06-questions-ouvertes.md) | Choix à trancher ensemble |
+| [`06-questions-ouvertes.md`](06-questions-ouvertes.md) | Décisions prises et choix à trancher ensemble |
+| [`07-acte1.md`](07-acte1.md) | Brouillon de l'acte 1 : la première livraison |
 
 ## Conventions
 
 - `[À DÉCIDER]` : point laissé ouvert.
 - `(didascalie)` : action ou ton, non prononcé.
 - Les noms sont provisoires.
-- Les chapitres déjà jouables dans le prototype (Marceau, Corneille, Hautecour, Sacha…) sont une **autre histoire** ; voir `06-questions-ouvertes.md`.
+- L'histoire du prototype (Marceau, Corneille, Hautecour, Sacha…) sera **remplacée** par celle-ci lors de l'intégration.
