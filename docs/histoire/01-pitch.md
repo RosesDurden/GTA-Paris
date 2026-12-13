@@ -24,9 +24,9 @@ Un employé de bureau au bout du rouleau, alcoolique et dépendant aux médicame
 | --- | --- | --- |
 | Prologue | Bureau, humiliation, épicerie, braquage, « tu viens ? » | Écrit : [`04-prologue.md`](04-prologue.md) |
 | Acte 1 : Le mois en une nuit | Première livraison (cocaïne). Un mois de salaire pour une course. Il y prend goût | Brouillon : [`07-acte1.md`](07-acte1.md) |
-| Acte 2 : Plus rien à perdre | Il quitte son poste, s'enfonce, le milieu s'intéresse à lui, Sofia cache quelque chose | À écrire |
-| Acte 3 : La dette | Tout se retourne : trahison, police, choix du héros | À écrire |
-| Épilogue | Plusieurs fins possibles | `[À DÉCIDER]` |
+| Acte 2 : Plus rien à perdre | Il quitte son poste, s'enfonce, tombe amoureux, découvre que la dette de Sofia est un piège | Brouillon : [`08-acte2.md`](08-acte2.md) |
+| Acte 3 : La dette | Dernier coup, trahison, choix du héros | Brouillon : [`09-acte3.md`](09-acte3.md) |
+| Épilogue | Quatre fins possibles | Brouillon : [`10-fins.md`](10-fins.md) |
 
 ## Boucle de jeu visée
 
