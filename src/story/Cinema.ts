@@ -195,6 +195,8 @@ export class Cinema {
 
   /** Champ, gros plan, champ, plan à deux : l'interlocuteur est celui que regarde l'orateur. */
   private autoPlan(speaker: string, k: number, faces: ReadonlyMap<string, number | string>): Framing {
+    // Didascalie ou voix hors champ : plan large, faute de visage à cadrer.
+    if (!this.actors.get(speaker) || this.actors.get(speaker)?.hidden) return ['large', k % 2 ? 1 : -1];
     const face = faces.get(speaker);
     const other = typeof face === 'string' ? face : [...this.actors.keys()].find((id) => id !== speaker && !this.actors.get(id)?.hidden);
     if (!other) return ['gros', speaker];
