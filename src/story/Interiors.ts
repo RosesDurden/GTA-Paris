@@ -242,7 +242,8 @@ function grocery(stage: Stage, scene: Scene): Room {
 
 /** Plateaux d'intérieur, rangés par nom comme les autres plateaux du récit. */
 export function buildInteriors(city: City, scene: Scene): Map<string, Stage> {
-  const x = city.layout.bounds.x0 - 260;
+  // Bien au-delà de la pelouse et du sol lointain qui bordent la Seine à l'ouest.
+  const x = city.layout.bounds.x0 - 1500;
   const out = new Map<string, Stage>();
   const set = (id: string, z: number, make: (s: Stage, sc: Scene) => Room): void => {
     const stage = new Stage(x, z, 0);
