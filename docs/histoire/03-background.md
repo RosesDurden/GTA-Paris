@@ -53,4 +53,4 @@ Elle a choisi de n'en rien dire à Gabriel, d'abord par fierté, ensuite par peu
 | Salaire de Gabriel | 2 340 € net par mois |
 | Première mission (livraison) | 2 500 € |
 | Dette de Sofia envers Castellan | 11 000 € restants |
-| Loyer d'Gabriel | 1 000 € |
+| Loyer de Gabriel | 1 000 € |

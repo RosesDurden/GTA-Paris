@@ -18,7 +18,7 @@
 **Gabriel** : Je ne travaille plus. Enfin… je ne crois pas.
 **Sofia** : Parfait. J'ai un truc pour toi. Une seule livraison, une nuit. Un mois de salaire.
 **Gabriel** : C'est… combien, un mois de salaire ?
-**Sofia** : Deux mille quatre cents. Tu gagnais combien, toi ?
+**Sofia** : Deux mille cinq cents. Tu gagnais combien, toi ?
 **Gabriel** : Deux mille trois cent quarante.
 **Sofia** : Alors je suis généreuse. (rire) Tu viens ?
 
@@ -64,11 +64,11 @@
 **Gabriel** : Je sais.
 **Sofia** : (elle sourit pour de bon, pour la première fois) Elle me plaît quand même.
 
-*(Silence. Elle remue son café. Le regard d'Gabriel s'attarde sur la cicatrice à son sourcil.)*
+*(Silence. Elle remue son café. Le regard de Gabriel s'attarde sur le petit piercing à son nez.)*
 
-**Gabriel** : Tu t'es fait ça comment ?
-**Sofia** : Un vélo. À neuf ans. Une histoire de courage et de graviers.
-**Gabriel** : (doucement) J'ai la même, mais pas sur le visage.
+**Gabriel** : Il te va bien, ton piercing.
+**Sofia** : Mon premier acte de rébellion. J'avais seize ans, ma mère a pleuré trois jours.
+**Gabriel** : (doucement) Moi, mon premier acte de rébellion, c'était de ne pas finir mon assiette.
 
 ## Scène 5 : La livraison (mission principale)
 
@@ -97,7 +97,7 @@
 
 **Lieu** : parking désert, aube.
 
-**Castellan** (note dans son carnet) : Deux mille quatre cents euros. Compté, noté, existant. Félicitations, Monsieur Valmont.
+**Castellan** (note dans son carnet) : Deux mille cinq cents euros. Compté, noté, existant. Félicitations, Monsieur Valmont.
 **Gabriel** : (il tient l'enveloppe, regarde ses doigts) Ça… c'est tout ?
 **Castellan** : Oui. Un mois de salaire pour une nuit. Beaucoup trouvent que c'est trop beau pour être vrai. Ils ont raison.
 *(Il referme son carnet.)*
@@ -117,6 +117,6 @@
 
 - Il démissionne, ou pas : `[À DÉCIDER]` (fin de l'acte 1 ou début de l'acte 2).
 - Il prend goût à l'argent facile ; la jauge de manque se mêle à l'adrénaline.
-- Le premier trouble amoureux est posé (la cicatrice, le sourire).
+- Le premier trouble amoureux est posé (le piercing, le sourire).
 - Sofia a esquivé une question : « Pourquoi tu fais ça ? ».
 - Castellan « reprendra contact ».

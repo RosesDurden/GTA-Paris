@@ -21,16 +21,16 @@ Objectif narratif : montrer en quelques gestes un homme éteint, le pousser à b
 **Collègue (Nadia)** : Salut, Gabriel.
 **Gabriel** : Salut.
 
-*(Il s'assoit. L'écran s'allume. Le mini-jeu de frappe commence. Au bout de 20 secondes, Kévin s'approche.)*
+*(Il s'assoit. L'écran s'allume. Le mini-jeu de frappe commence. Au bout de 20 secondes, Manuel s'approche.)*
 
-**Kévin** : Eh, Gabriel ! T'as vu ta tête ?
-**Gabriel** : (sans lever les yeux) Bonjour, Kévin.
-**Kévin** : Non mais sérieusement, t'as dormi cette nuit ? On dirait qu'on t'a déterré ce matin.
+**Manuel** : Eh, Gabriel ! T'as vu ta tête ?
+**Gabriel** : (sans lever les yeux) Bonjour, Manuel.
+**Manuel** : Non mais sérieusement, t'as dormi cette nuit ? On dirait qu'on t'a déterré ce matin.
 *(Rires de l'open space.)*
-**Kévin** : Un conseil, mec : un peu de fond de teint, un peu de sport. Parce que là, franchement, t'as une sale gueule.
+**Manuel** : Un conseil, mec : un peu de fond de teint, un peu de sport. Parce que là, franchement, t'as une sale gueule.
 *(Rires plus forts. Un collègue en rajoute.)*
 **Collègue (Benoît)** : Et la prochaine fois, prends la taille au-dessus pour la chemise, elle te boudine !
-**Kévin** : (tape sur l'épaule de Gabriel) Je rigole, hein ! Te vexe pas.
+**Manuel** : (tape sur l'épaule de Gabriel) Je rigole, hein ! Te vexe pas.
 
 *(Le bruit s'estompe. On entend la respiration de Gabriel. Plan sur ses mains au-dessus du clavier, qui ne bougent plus. Quelques instants plus tard, ses poings se ferment.)*
 
@@ -41,8 +41,8 @@ Objectif narratif : montrer en quelques gestes un homme éteint, le pousser à b
 **Mme Lefranc** : (au loin, sans lever la tête) Gabriel, le dossier Morin, c'est pour midi.
 *(Gabriel continue de marcher, sort, la porte se referme. Silence.)*
 
-**Choix de jeu** `[À DÉCIDER]` : avant de partir, le joueur peut répondre à Kévin (« Ferme-la. » / ne rien dire / sourire). La réponse change une réplique plus tard mais pas l'histoire.
-> [Ma décision] : Le joueur regarde Kévin, fronce les sourcils, a envie de lui répondre, mais, par manque de courage, se tourne et s'en va. Il accumule sans cesse de la colère, qui se transforme peu à peu en haine..
+**Choix de jeu** `[À DÉCIDER]` : avant de partir, le joueur peut répondre à Manuel (« Ferme-la. » / ne rien dire / sourire). La réponse change une réplique plus tard mais pas l'histoire.
+> [Ma décision] : Le joueur regarde Manuel, fronce les sourcils, a envie de lui répondre, mais, par manque de courage, se tourne et s'en va. Il accumule sans cesse de la colère, qui se transforme peu à peu en haine..
 
 ---
 

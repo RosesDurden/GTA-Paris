@@ -31,14 +31,14 @@
 > Fuite, rédemption ou grâce
 7. **Capitaine Rahmani** : adversaire, alliée, ou les deux ?
 > Adversaire
-8. **Kévin** : vengeance, ignorance, ou simple absence ?
+8. **Manuel** : vengeance, ignorance, ou simple absence ?
 > Vengeance douce (crever ses pneus ou lui faire peur chez lui)
 
 ## Prologue
 
 9. **Choix « Non »** à l'épicerie : garde-t-on cette branche ?
 > Pas forcément car cela renverrait au début de la mission
-10. **Réponse à Kévin** : activer le choix de réplique ?
+10. **Réponse à Manuel** : activer le choix de réplique ?
 > Oui
 11. **Quelqu'un filme la blague** : élément déclencheur plus tard (vidéo virale) ?
 > Non
