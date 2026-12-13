@@ -116,7 +116,7 @@ export class Sky {
     if (on === this.inside) return;
     this.inside = on;
     this.sun.intensity = on ? 0 : 4.6;
-    this.hemisphere.intensity = on ? 0.55 : 0.95;
+    this.hemisphere.intensity = on ? 0.9 : 0.95;
     this.scene.environmentIntensity = on ? 0 : 0.55;
   }
 
