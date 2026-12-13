@@ -1,11 +1,11 @@
 import { Color } from 'three';
 import type { Look } from '../entities/Crowd';
-import { SACHA } from '../entities/Player';
+import { GABRIEL } from '../entities/Player';
 import type { GunId } from '../entities/Weapons';
 import type { Faction } from '../systems/FighterSystem';
 import type { Role, SceneSpec } from './Cinema';
 
-/** Récit original de « Zinc & Bitume » : personnages, lieux, scènes et objectifs. */
+/** Récit : personnages, lieux, scènes et objectifs. Voir `docs/histoire/` pour le texte de référence. */
 
 const dress = (o: { skin: string; hair: string; top: string; bottom: string; hat?: string; scarf?: string; vest?: string; coat?: boolean; scale?: number; long?: boolean; moustache?: boolean }): Look => ({
   skin: new Color(o.skin),
@@ -22,34 +22,23 @@ const dress = (o: { skin: string; hair: string; top: string; bottom: string; hat
   ...(o.vest ? { vest: new Color(o.vest) } : {}),
 });
 
-const crow = (skin: string, hat?: string): Look => dress({ skin, hair: '#1a1817', top: '#1d1b22', bottom: '#24242a', vest: '#5c2a78', scarf: '#7a3aa0', ...(hat ? { hat } : {}) });
-const officer = (skin: string): Look => dress({ skin, hair: '#2a1b14', top: '#22345c', bottom: '#171d2e', hat: '#16213d' });
-
-export const HAUTECOUR = dress({ skin: '#eac2a0', hair: '#8d8a86', top: '#b9a37c', bottom: '#2c2c30', hat: '#4a4034', coat: true, scale: 1.05, moustache: true });
-export const BASILE = dress({ skin: '#c68d62', hair: '#1a1817', top: '#3b4a3c', bottom: '#4b4236', vest: '#c8641c', hat: '#8a4a1e', scale: 1.1 });
-
 export const ROLES: Record<string, Role> = {
-  sacha: { name: 'Sacha', look: SACHA, voice: 185 },
-  marceau: { name: 'Marceau', look: dress({ skin: '#f1cdb0', hair: '#c9c5bd', top: '#f1efe8', bottom: '#26262b', vest: '#26262b', moustache: true }), voice: 118 },
-  nour: { name: 'Nour', look: dress({ skin: '#8e5a3a', hair: '#1a1817', top: '#2f7378', bottom: '#2f7378', scarf: '#e0b040', scale: 0.97, long: true }), voice: 225 },
-  victoire: { name: 'La Corneille', look: dress({ skin: '#f1cdb0', hair: '#0f0e10', top: '#131216', bottom: '#131216', scarf: '#7a3aa0', coat: true, scale: 1.01, long: true }), voice: 205 },
-  basile: { name: 'Basile', look: BASILE, voice: 92 },
-  hautecour: { name: 'Commissaire Hautecour', look: HAUTECOUR, voice: 104 },
-  ines: { name: 'Inès', look: dress({ skin: '#e2b48f', hair: '#8a3a1c', top: '#2f5a45', bottom: '#3e4f66', coat: true, scale: 0.96, long: true }), voice: 240 },
-  corbeau: { name: 'Un Corbeau', look: crow('#e2b48f', '#17161b'), voice: 130 },
-  corbeau2: { name: 'Un Corbeau', look: crow('#c68d62'), voice: 150 },
-  agent: { name: 'Une agente', look: officer('#c68d62'), voice: 215 },
-  agent2: { name: 'Un agent', look: officer('#f1cdb0'), voice: 135 },
+  gabriel: { name: 'Gabriel', look: GABRIEL, voice: 112 },
+  sofia: { name: 'Sofia', look: dress({ skin: '#b98a63', hair: '#0f0e10', top: '#1d1d22', bottom: '#2a2d3a', scale: 0.9, long: true }), voice: 232 },
+  manuel: { name: 'Manuel', look: dress({ skin: '#e2b48f', hair: '#6b4a2a', top: '#2f5a86', bottom: '#2c2c30', scale: 1.07 }), voice: 128 },
+  nadia: { name: 'Nadia', look: dress({ skin: '#8e5a3a', hair: '#1a1817', top: '#a34a5a', bottom: '#2c2c30', scale: 0.96, long: true }), voice: 215 },
+  benoit: { name: 'Benoît', look: dress({ skin: '#f1cdb0', hair: '#3a2a20', top: '#6a7a5a', bottom: '#3a3d45', scale: 1.02 }), voice: 140 },
+  lefranc: { name: 'Mme Lefranc', look: dress({ skin: '#eac2a0', hair: '#8d8a86', top: '#2c3a50', bottom: '#1f2430', scale: 0.97, long: true }), voice: 190 },
+  hamid: { name: 'Hamid', look: dress({ skin: '#b98a63', hair: '#8d8a86', top: '#e8e2d0', bottom: '#3a3d45', vest: '#3b5a3f', moustache: true, scale: 1.0 }), voice: 120 },
+  odile: { name: 'Maman', look: dress({ skin: '#eac2a0', hair: '#9a9894', top: '#7a4a5a', bottom: '#2c2c30', long: true }), voice: 205 },
+  /** Didascalie : texte sans voix, affiché sans nom. */
+  off: { name: '', look: dress({ skin: '#000000', hair: '#000000', top: '#000000', bottom: '#000000' }), voice: 0 },
 };
 
-/** Plateaux : îlot (i, j), côté (0 nord, 1 est, 2 sud, 3 ouest), position le long du trottoir. */
+/** Plateaux de rue : îlot (i, j), côté (0 nord, 1 est, 2 sud, 3 ouest), position le long du trottoir. Les intérieurs sont dans `Interiors.ts`. */
 export const STAGES: Record<string, [i: number, j: number, side: number, t: number]> = {
-  zinc: [2, 2, 2, 0.45],
-  garage: [5, 1, 2, 0.5],
-  jardin: [3, 4, 1, 0.5],
-  kiosque: [4, 0, 2, 0.5],
-  canal: [2, 0, 2, 0.55],
-  tour: [0, 2, 2, 0.5],
+  parking: [0, 2, 2, 0.5],
+  colombes: [2, 2, 2, 0.45],
 };
 /** Plateau du quai, face à la Seine : défini à part, hors des îlots. */
 export const QUAY_Z = -40;
@@ -66,7 +55,9 @@ export type Step =
   | { kind: 'fuite'; text: string; faction: Faction; to: string; raiders: number }
   | { kind: 'poursuite'; text: string; paint: string; time: number; hits: number; cruise: number }
   | { kind: 'police'; text: string; level: number }
-  | { kind: 'arme'; gun: GunId };
+  | { kind: 'arme'; gun: GunId }
+  /** Fixe la jauge de manque (0 à 100) et enchaîne. */
+  | { kind: 'etat'; craving: number };
 
 export interface Chapter {
   title: string;
@@ -74,514 +65,216 @@ export interface Chapter {
   /** Plateau où se trouve le joueur au lancement. */
   start: string;
   guns: GunId[];
+  /** Argent remis à la fin du chapitre. */
+  reward?: number;
+  /** Manque au début du chapitre (0 à 100). */
+  craving?: number;
   steps: Step[];
 }
 
+const say = (who: string, text: string): [string, string] => [who, text];
+const OPEN = 'Dossier Morin : sinistre 2026-1204, dégât des eaux, expertise en attente.';
+
 const PROLOGUE: Chapter = {
   title: 'Prologue',
-  name: 'Dernière tournée',
-  start: 'zinc',
-  guns: ['pistolet'],
+  name: 'Huit heures',
+  start: 'bureau',
+  guns: [],
+  reward: 80,
+  craving: 38,
   steps: [
     {
       kind: 'scene',
       scene: {
-        stage: 'zinc',
+        stage: 'bureau',
         mood: 'calme',
         cast: {
-          marceau: { at: [1.1, 1], face: 180 },
-          sacha: { at: [-8, -0.2], face: 'marceau', gesture: 'sac' },
-          corbeau: { at: [12, -0.8], face: -90, hide: true },
-          corbeau2: { at: [13.2, 0.4], face: -90, hide: true },
+          gabriel: { at: [8.3, 1.1], face: 90 },
+          nadia: { at: [-3.7, 0.2], face: 180, kneel: true },
+          benoit: { at: [3.7, 0.2], face: 180, kneel: true },
+          lefranc: { at: [5.6, 3.0], face: 180, kneel: true },
+          manuel: { at: [-2.5, 1.1], face: 180, hide: true },
         },
         beats: [
-          { plan: ['ville', [-215, 95, 62], [-420, 0, 70], [-195, 45, 48], [-420, 0, 78]], time: 6, title: ['Zinc & Bitume', 'Paris, un soir d’automne'] },
-          { plan: ['ville', [78, 6, 34], [-120, 0, 10], [12, 2, 12], [-120, 0, 9]], time: 5.5, title: ['Prologue', 'Dernière tournée'], do: { sacha: { to: [-0.5, 0.4] } } },
-          { plan: ['large', 1], time: 2.6 },
+          { plan: ['large', -1], time: 5.2, title: ['Prologue', 'Huit heures'], do: { gabriel: { to: [0.2, 1.1] } } },
+          { plan: ['large', 1], time: 1.6, do: { gabriel: { to: [0.2, 0.2], face: 180 } } },
+          { plan: ['large', 1], time: 1.2, do: { gabriel: { kneel: true } } },
+          { say: [say('nadia', 'Salut, Gabriel.'), say('gabriel', 'Salut.')] },
+          { plan: ['gros', 'gabriel'], time: 16, type: OPEN, mood: null },
+          { plan: ['large', 1], time: 2.4, do: { manuel: { hide: false, to: [1.9, 0.5] } }, mood: 'tension' },
           {
             say: [
-              ['marceau', 'Tiens, la sacoche la plus rapide de Paris. Deux minutes de retard.'],
-              ['sacha', 'Le boulevard est bouché. Les Corbeaux ont encore barré la rue.'],
-              ['marceau', 'Ils barrent les rues, ils se servent dans les caisses. Bientôt, il ne restera qu’eux.'],
-              ['marceau', 'Alors j’écris. Depuis un an, je note tout : qui paie, combien, et à qui ça remonte.'],
-              ['sacha', 'Marceau… dis-moi que ce carnet n’est pas dans ton tiroir-caisse.'],
-              ['marceau', 'Sous la machine à café. Personne ne regarde jamais sous la machine à café.'],
-            ],
-            do: { sacha: { gesture: null } },
-          },
-          {
-            plan: ['large', -1],
-            time: 2.6,
-            mood: 'tension',
-            do: {
-              corbeau: { hide: false, at: [8, -0.6], to: [3.9, -0.5], weapon: 'pistolet' },
-              corbeau2: { hide: false, at: [9, 0.8], to: [4.6, 0.8], weapon: 'mitraillette' },
-              sacha: { face: 'corbeau' },
-              marceau: { face: 'corbeau' },
-            },
-          },
-          {
-            say: [
-              ['corbeau', 'Monsieur Marceau ! La Corneille réclame un petit carnet.'],
-              ['marceau', 'On est fermés.'],
-              ['corbeau', 'Alors on va ouvrir.'],
+              say('manuel', 'Eh, Gabriel ! T’as vu ta tête ?'),
+              say('gabriel', 'Bonjour, Manuel.'),
+              say('manuel', 'Non mais sérieusement, t’as dormi cette nuit ? On dirait qu’on t’a déterré ce matin.'),
+              say('off', '(Rires dans l’open space.)'),
+              say('manuel', 'Un conseil, mec : un peu de fond de teint, un peu de sport. Parce que là, franchement, t’as une sale gueule.'),
+              say('off', '(Les rires s’élargissent.)'),
+              say('benoit', 'Et la prochaine fois, prends la taille au-dessus pour la chemise, elle te boudine !'),
+              say('manuel', 'Je rigole, hein ! Te vexe pas.'),
             ],
           },
-          { plan: ['gros', 'corbeau'], time: 1, do: { corbeau: { aim: true }, corbeau2: { aim: true } } },
-          { plan: ['large', 1], time: 1.5, do: { corbeau: { fire: true }, marceau: { kneel: true, to: [0.4, 1.8] }, sacha: { weapon: 'pistolet', aim: true } } },
-        ],
-        keep: ['marceau'],
-        end: { at: [-1.5, 0.2], face: 90 },
-      },
-    },
-    { kind: 'combat', text: 'Protégez Marceau', faction: 'corbeaux', at: 'zinc', waves: [3, 3], level: 0 },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'zinc',
-        mood: 'triste',
-        cast: { marceau: { at: [0.5, 1], face: 'sacha', kneel: true }, sacha: { at: [-0.8, 0.5], face: 'marceau' } },
-        cars: [{ kind: 'sportive', paint: '#14539a', a: -3 }],
-        beats: [
+          { plan: ['gros', 'gabriel'], time: 3.6, do: { gabriel: { face: 'manuel' } }, mood: 'triste' },
+          { say: [say('off', '(Le bruit s’éloigne. Gabriel serre les poings. Il n’ose rien répondre.)')], plan: ['gros', 'gabriel'] },
+          { say: [say('off', '(Il sort le flacon de sa poche et avale quatre cachets.)')], plan: ['gros', 'gabriel'] },
+          { say: [say('gabriel', 'Onze ans…')], plan: ['gros', 'gabriel'] },
+          { plan: ['large', -1], time: 5.5, do: { gabriel: { kneel: false, face: 180, to: [0.2, 1.1] } } },
+          { plan: ['large', 1], time: 5, do: { gabriel: { to: [8.6, 1.1], face: 90 } } },
+          { say: [say('lefranc', 'Gabriel, le dossier Morin, c’est pour midi.')], plan: ['large', 1] },
           { plan: ['large', 1], time: 2.2 },
-          {
-            say: [
-              ['marceau', 'Ce n’est rien. L’épaule. J’en ai vu d’autres, en 1987, avec la machine à vapeur.'],
-              ['sacha', 'Je ne te laisse pas ici.'],
-              ['marceau', 'Les secours arrivent. Les Corbeaux aussi. Prends le carnet et va au garage, chez Nour.'],
-              ['marceau', 'Et Sacha… ne le montre à personne qui porte une plaque.'],
-              ['sacha', 'La police ? Marceau, qu’est-ce que tu as écrit là-dedans ?'],
-              ['marceau', 'La vérité. C’est toujours ce qui fait courir les gens.'],
-            ],
-          },
         ],
-        keep: ['marceau'],
-        end: { at: [-2, -0.6], face: 180 },
+        end: { at: [8.4, 1.1], face: 90 },
       },
     },
-    { kind: 'fuite', text: 'Prenez une voiture et rejoignez le garage de Nour', faction: 'corbeaux', to: 'garage', raiders: 2 },
+    { kind: 'etat', craving: 14 },
     {
       kind: 'scene',
       scene: {
-        stage: 'garage',
+        stage: 'parking',
+        mood: 'triste',
+        cast: { gabriel: { at: [-1.4, -3.6], face: 90, kneel: true } },
+        cars: [{ kind: 'berline', paint: '#6d7176', a: -2.2 }],
+        beats: [
+          { plan: ['large', 1], time: 3, title: ['Parking', 'Neuf heures dix'] },
+          { say: [say('off', '(Il boucle sa ceinture, puis éclate en sanglots. Il frappe le volant, encore et encore.)')], plan: ['gros', 'gabriel'] },
+          { say: [say('gabriel', 'Onze ans de perdus pour ce travail de merde…')], plan: ['gros', 'gabriel'] },
+          { plan: ['gros', 'gabriel'], time: 2 },
+        ],
+        end: { at: [-1.4, -3.2], face: 180 },
+      },
+    },
+    { kind: 'volant', text: 'Prenez le volant' },
+    { kind: 'aller', text: 'Rentrez à Colombes : arrêtez-vous à l’épicerie', to: 'colombes' },
+    {
+      kind: 'scene',
+      scene: {
+        stage: 'colombes',
+        mood: 'triste',
+        cast: { gabriel: { at: [-1.5, -3.4], face: 90 }, odile: { at: [-1.5, -3.4], face: 180, hide: true } },
+        beats: [
+          { plan: ['gros', 'gabriel'], time: 1.8 },
+          {
+            plan: ['gros', 'gabriel'],
+            say: [
+              say('off', '(Son téléphone vibre : « Maman ». Il ne décroche pas. Un message vocal s’affiche.)'),
+              say('odile', 'Gabriel, c’est maman. Tu ne rappelles pas… Je voulais juste savoir si tout allait bien. Rappelle-moi, d’accord ?'),
+              say('gabriel', 'Bien sûr, maman. Tout va très bien.'),
+              say('off', '(Il aperçoit l’enseigne rouge d’une épicerie.)'),
+            ],
+          },
+          { plan: ['large', 1], time: 2.6, do: { gabriel: { to: [1.2, -0.8], face: 0 } } },
+        ],
+        end: { at: [1.2, -0.8], face: 0 },
+      },
+    },
+    {
+      kind: 'scene',
+      scene: {
+        stage: 'epicerie',
         mood: 'calme',
-        cast: { nour: { at: [0.9, 0.9], face: 'sacha' }, sacha: { at: [-0.6, 0.2], face: 'nour' } },
-        beats: [
-          { plan: ['large', -1], time: 2.4 },
-          {
-            say: [
-              ['nour', 'Tu conduis toujours comme si la voiture n’était pas à toi.'],
-              ['sacha', 'Elle n’est pas à moi.'],
-              ['nour', 'Donne ce carnet. Les Corbeaux, une colonne. La bande du Canal, une autre. Et là, une troisième : « H. »'],
-              ['sacha', 'Qui est H. ?'],
-              ['nour', 'Quelqu’un qui touche dix pour cent des deux côtés. Les bandes se font la guerre, et lui, il encaisse.'],
-              ['sacha', 'Alors on va remonter la colonne.'],
-            ],
-          },
-          { plan: ['ville', [205, -70, 12], [182, -110, 6], [225, -55, 40], [60, -60, 8]], time: 4, title: ['Fin du prologue', ''] },
-        ],
-        end: { at: [-1, -0.4], face: 180 },
-      },
-    },
-  ],
-};
-
-const CORNEILLE: Chapter = {
-  title: 'Chapitre 1',
-  name: 'La Corneille',
-  start: 'garage',
-  guns: ['pistolet'],
-  steps: [
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'garage',
-        cast: { nour: { at: [0.9, 0.9], face: 'sacha' }, sacha: { at: [-0.6, 0.2], face: 'nour' } },
-        beats: [
-          { plan: ['ville', [182, -60, 30], [182, -100, 4], [170, -84, 9], [215, -104, 2]], time: 4.5, title: ['Chapitre 1', 'La Corneille'] },
-          {
-            say: [
-              ['nour', 'Victoire Corbin, dite la Corneille. Elle tient le jardin des Marronniers et tout ce qui l’entoure.'],
-              ['sacha', 'Si quelqu’un connaît H., c’est elle.'],
-              ['nour', 'Elle ne parle qu’aux gens qui lui font peur. Prends ça. Je l’ai remontée moi-même.'],
-              ['sacha', 'Une mitraillette. Tu répares vraiment de tout.'],
-            ],
-          },
-        ],
-        end: { at: [-1, -0.4], face: 180 },
-      },
-    },
-    { kind: 'arme', gun: 'mitraillette' },
-    { kind: 'aller', text: 'Rejoignez le jardin des Corbeaux', to: 'jardin', car: true },
-    { kind: 'combat', text: 'Chassez les Corbeaux du jardin', faction: 'corbeaux', at: [4, 4], waves: [4, 5], level: 1 },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'jardin',
-        mood: 'tension',
-        cast: { victoire: { at: [2.6, 0.4], face: 'sacha' }, sacha: { at: [-1.2, 0], face: 'victoire', weapon: 'mitraillette' } },
-        cars: [{ kind: 'berline', paint: '#14324a', a: -6 }],
-        beats: [
-          { plan: ['gros', 'victoire'], time: 1.6 },
-          {
-            say: [
-              ['victoire', 'Neuf de mes gens pour un carnet de cafetier. Il doit être passionnant.'],
-              ['sacha', 'Qui est H. ?'],
-              ['victoire', 'Quelqu’un qu’on ne nomme pas sur un trottoir. Vous avez dix secondes d’avance, profitez-en.'],
-            ],
-          },
-          { plan: ['large', -1], time: 2.2, do: { victoire: { to: [14, -1], run: true }, sacha: { face: 90, aim: true } } },
-        ],
-        end: { at: [-3, -1], face: 180 },
-      },
-    },
-    { kind: 'volant', text: 'La Corneille s’enfuit : prenez le volant' },
-    { kind: 'poursuite', text: 'Stoppez la Corneille', paint: '#2a1238', time: 130, hits: 4, cruise: 18 },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'ici',
-        mood: 'tension',
-        cast: { victoire: { at: [1, 0.7], face: 'sacha', kneel: true }, sacha: { at: [-0.9, 0.1], face: 'victoire' } },
-        beats: [
-          { plan: ['large', 1], time: 2 },
-          {
-            say: [
-              ['victoire', 'Vous conduisez mal, mais longtemps. Rangez ça, je vais parler.'],
-              ['victoire', 'H., c’est Hautecour. Le commissaire Hautecour. C’est lui qui m’a donné ce quartier.'],
-              ['sacha', 'Et il a donné le même à la bande du Canal.'],
-              ['victoire', 'Pardon ?'],
-              ['sacha', 'Troisième colonne. Dix pour cent de vous, dix pour cent d’eux. Il a vendu la même rue deux fois.'],
-              ['victoire', 'Alors ce n’est pas à vous que j’en veux ce soir. Trouvez Basile, sur le quai. Dites-lui ce que vous venez de me dire.'],
-            ],
-            do: { victoire: { kneel: false } },
-          },
-        ],
-        end: { at: [-1.5, -0.5], face: 180 },
-      },
-    },
-  ],
-};
-
-const CANAL: Chapter = {
-  title: 'Chapitre 2',
-  name: 'Dix pour cent',
-  start: 'tour',
-  guns: ['pistolet', 'mitraillette'],
-  steps: [
-    { kind: 'aller', text: 'Retrouvez Basile sur le quai', to: 'quai', car: true },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'quai',
-        cast: { basile: { at: [0.9, 1.2], face: 'sacha' }, sacha: { at: [-0.8, 0.3], face: 'basile' } },
-        beats: [
-          { plan: ['ville', [-262, 30, 16], [-430, -20, 40], [-285, -22, 4], [-420, -40, 46]], time: 5 },
-          {
-            say: [
-              ['basile', 'La Corneille m’envoie quelqu’un. Vivant. C’est une première.'],
-              ['sacha', 'Hautecour vous fait payer la même rue, à elle et à vous.'],
-              ['basile', 'Jolie histoire. Il me faudrait une preuve. Les Corbeaux gardent leurs reçus dans une sacoche, au jardin d’à côté.'],
-              ['sacha', 'Et si je la rapporte ?'],
-              ['basile', 'Alors le Canal et vous, on est amis. Parole de Basile.'],
-            ],
-          },
-        ],
-        keep: ['basile'],
-        end: { at: [-1.5, -0.6], face: 180 },
-      },
-    },
-    { kind: 'vol', text: 'Volez la sacoche des Corbeaux', then: 'Rapportez la sacoche à Basile', faction: 'corbeaux', lair: [0, 3], to: 'quai', guards: 4, raiders: 2 },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'quai',
-        mood: 'tension',
         cast: {
-          basile: { at: [0.9, 1.2], face: 'sacha' },
-          sacha: { at: [-0.8, 0.3], face: 'basile' },
-          hautecour: { at: [9, 0.2], face: -90, hide: true },
-          agent: { at: [10, -0.8], face: -90, hide: true },
-          agent2: { at: [10.4, 1.2], face: -90, hide: true },
+          gabriel: { at: [-5, -3.8], face: 0 },
+          hamid: { at: [4.6, 1.5], face: 180 },
+          sofia: { at: [8.4, -1.8], face: 90, hide: true },
         },
-        cars: [{ kind: 'sportive', paint: '#8a1f1a', a: -7 }],
         beats: [
-          {
-            say: [
-              ['sacha', 'Vos reçus. Comparez les dates avec les vôtres.'],
-              ['basile', 'Même jour. Même heure. Même rue. Vous aviez raison.'],
-              ['basile', 'Je suis désolé, Sacha. Vraiment. Mais dix pour cent, c’est moins cher qu’une guerre.'],
-            ],
-          },
+          { plan: ['large', -1], time: 4.5, title: ['Épicerie « Au Petit Marché »', 'Colombes'], do: { gabriel: { to: [3.2, -0.5] } } },
           {
             plan: ['large', -1],
-            time: 2.8,
-            do: {
-              hautecour: { hide: false, to: [4, 0] },
-              agent: { hide: false, to: [5.2, -0.9] },
-              agent2: { hide: false, to: [5.4, 1.1] },
-              sacha: { face: 'hautecour' },
-              basile: { face: 'hautecour' },
-            },
+            say: [
+              say('hamid', 'Bonjour. Vous êtes bien matinal pour de l’alcool.'),
+              say('gabriel', 'C’est pour… un repas. Ce soir.'),
+              say('hamid', 'Bien sûr.'),
+            ],
+            do: { gabriel: { face: 'hamid' } },
           },
+          { plan: ['large', 1], time: 2.4, mood: 'tension', do: { sofia: { hide: false, weapon: 'pistolet', to: [5.6, -1.4] }, hamid: { face: 'sofia' } } },
           {
             say: [
-              ['hautecour', 'Bonsoir. Commissaire Hautecour. Vous avez quelque chose qui m’appartient.'],
-              ['sacha', 'Une colonne entière, oui.'],
-              ['hautecour', 'Port d’arme, vol, trouble de l’ordre public. Choisissez, je remplirai le reste.'],
-              ['sacha', 'Vous oubliez le délit de fuite.'],
+              say('sofia', 'Monsieur Benali, deux options : une facile, une compliquée.'),
+              say('hamid', 'Encore…'),
+              say('sofia', 'La caisse, le coffre, vite. Personne ne bouge.'),
+              say('hamid', 'Il y a trois cents euros dans la caisse. Le coffre est vide depuis hier.'),
+              say('sofia', 'Alors on commence par la caisse.'),
+            ],
+            do: { sofia: { aim: true, face: 'hamid' } },
+          },
+          { plan: ['large', 1], time: 1.8, do: { sofia: { aim: false, face: 'gabriel', to: [4.6, -0.9] } } },
+          {
+            say: [
+              say('sofia', 'Et vous ?'),
+              say('gabriel', 'Moi ? J’achetais ça.'),
+              say('sofia', 'Vous avez l’air d’avoir passé une sale matinée.'),
+              say('gabriel', 'On peut dire ça.'),
+              say('sofia', 'Votre nom ?'),
+              say('gabriel', 'Gabriel.'),
+              say('sofia', 'Moi, c’est Sofia. Vous faites quoi dans la vie, Gabriel ?'),
+              say('gabriel', 'Je gère des dossiers d’assurance.'),
+              say('sofia', 'Vous le faites bien ?'),
+              say('gabriel', 'Je viens de partir sans prévenir.'),
+              say('sofia', 'Parfait.'),
+              say('sofia', 'J’ai besoin de quelqu’un pour tenir la porte et surveiller la rue. Deux minutes. Je coupe en deux.'),
+              say('gabriel', 'Pourquoi moi ?'),
+              say('sofia', 'Parce que vous êtes le seul client qui n’a pas crié. Et parce que vous n’avez rien à perdre. Ça se voit.'),
+              say('off', '(Son téléphone s’éclaire : « Maman ».)'),
+              say('sofia', 'Alors ? Retourner à votre bureau, ou vivre quelque chose ?'),
             ],
           },
+          { plan: ['gros', 'gabriel'], time: 6, press: { key: 'char:o', label: '« D’accord. »' }, mood: 'triste' },
+          {
+            say: [
+              say('gabriel', 'D’accord. Qu’est-ce que je fais ?'),
+              say('sofia', 'Vous gardez la porte. Si une voiture de police passe, vous toussez.'),
+              say('gabriel', 'Je… tousse ?'),
+              say('sofia', 'Fort.'),
+            ],
+          },
+          { plan: ['large', -1], time: 3, mood: 'tension', do: { gabriel: { to: [7.4, -1.8], face: 90 }, sofia: { aim: true, face: 'hamid' } } },
+          { plan: ['gros', 'gabriel'], time: 4.2, press: { key: 'char:t', label: 'Tousser, une voiture de police passe !', window: 3.2 } },
+          { when: 'hit', say: [say('sofia', 'Bien joué.')], plan: ['gros', 'gabriel'] },
+          { when: 'miss', say: [say('sofia', 'Gabriel ! Tu dormais ?')], plan: ['gros', 'gabriel'] },
+          { say: [say('off', '(La voiture passe sans ralentir.)')], plan: ['large', -1], do: { sofia: { aim: false, to: [6.6, -1.0] } } },
+          {
+            say: [
+              say('sofia', 'Fini. Deux minutes, comme promis. Votre part.'),
+              say('gabriel', 'Quatre-vingts euros.'),
+              say('sofia', 'Je n’ai jamais dit que c’était lucratif.'),
+            ],
+            plan: ['large', 1],
+          },
+          { say: [say('off', '(Hamid reprend les deux bouteilles posées sur le comptoir et les remet en rayon, lentement.)')], plan: ['large', 1], do: { gabriel: { to: [8.1, -1.6] }, sofia: { to: [8.7, -1.9] } } },
         ],
-        end: { at: [-4.5, -1], face: -90 },
+        end: { at: [7.4, -1.8], face: 90 },
       },
     },
-    { kind: 'police', text: 'Semez la police de Hautecour', level: 2 },
     {
       kind: 'scene',
       scene: {
-        stage: 'ici',
-        mood: 'triste',
-        cast: { sacha: { at: [0, 0.6], face: 150, gesture: 'telephone' } },
-        beats: [
-          { plan: ['large', 1], time: 2 },
-          {
-            say: [
-              ['sacha', 'Nour ? Basile nous a vendus. Et toute la police me cherche.'],
-              ['sacha', 'Je sais. On ne bat pas un commissaire avec une mitraillette.'],
-              ['sacha', 'Une journaliste ? … Inès. Devant le kiosque. J’y vais.'],
-            ],
-          },
-          { plan: ['gros', 'sacha'], time: 1.6, do: { sacha: { gesture: null } } },
-        ],
-        end: { at: [0, 0], face: 180 },
-      },
-    },
-  ],
-};
-
-const UNE: Chapter = {
-  title: 'Chapitre 3',
-  name: 'En une',
-  start: 'zinc',
-  guns: ['pistolet', 'mitraillette'],
-  steps: [
-    { kind: 'aller', text: 'Rencontrez Inès', to: 'kiosque', car: true },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'kiosque',
-        cast: { ines: { at: [0.9, 0.9], face: 'sacha' }, sacha: { at: [-0.7, 0.3], face: 'ines' } },
-        beats: [
-          { plan: ['ville', [60, -190, 34], [130, -200, 2], [105, -178, 9], [135, -194, 2]], time: 4.5 },
-          {
-            say: [
-              ['ines', 'Un carnet, des reçus. C’est bien. Un commissaire dira que c’est un faux.'],
-              ['sacha', 'Que vous faut-il ?'],
-              ['ines', 'Sa voix. Basile enregistre tous ses rendez-vous, il n’a confiance en personne. Les bandes sont avec lui.'],
-              ['sacha', 'Au jardin du Canal, donc. Avec toute sa bande autour.'],
-              ['ines', 'Je boucle à minuit. Prenez le fusil derrière le kiosque. Ne me demandez pas d’où il vient.'],
-            ],
-          },
-        ],
-        end: { at: [-1, -0.4], face: 180 },
-      },
-    },
-    { kind: 'arme', gun: 'pompe' },
-    { kind: 'aller', text: 'Rejoignez le jardin du Canal', to: 'canal', car: true },
-    { kind: 'combat', text: 'Faites plier la bande du Canal', faction: 'canal', at: [2, 1], waves: [3, 4, 4], level: 1, boss: { look: BASILE, health: 220 } },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'canal',
-        mood: 'tension',
-        cast: { basile: { at: [0.8, 0.9], face: 'sacha', kneel: true }, sacha: { at: [-0.9, 0.2], face: 'basile', weapon: 'pompe' } },
-        cars: [{ kind: 'sportive', paint: '#d0a020', a: -5 }],
-        beats: [
-          { plan: ['large', 1], time: 2 },
-          {
-            say: [
-              ['basile', 'Parole de Basile… Vous savez, elle valait quelque chose, avant.'],
-              ['sacha', 'Les enregistrements.'],
-              ['basile', 'Poche intérieure. Il y promet le Canal à trois personnes différentes. Je suis la deuxième.'],
-              ['basile', 'Mes gars ne savent pas que c’est fini. Roulez vite.'],
-            ],
-          },
-        ],
-        end: { at: [-2.5, -0.8], face: 180 },
-      },
-    },
-    { kind: 'fuite', text: 'Rapportez les enregistrements à Inès', faction: 'canal', to: 'kiosque', raiders: 4 },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'kiosque',
+        stage: 'colombes',
         mood: 'calme',
-        cast: { ines: { at: [0.9, 0.9], face: 'sacha' }, sacha: { at: [-0.7, 0.3], face: 'ines' } },
-        beats: [
-          {
-            say: [
-              ['ines', '« Vous aurez le Canal, mon cher, comme convenu. » C’est lui. C’est mot pour mot lui.'],
-              ['ines', 'Une page entière. Demain matin, tout Paris le lit au comptoir.'],
-            ],
-          },
-          { plan: ['gros', 'sacha'], time: 1.8, mood: 'tension', do: { sacha: { gesture: 'telephone' } } },
-          {
-            plan: ['gros', 'sacha'],
-            say: [
-              ['hautecour', 'J’ai rendu visite à un ami à vous, à l’hôpital. Un cafetier. Nous prenons l’air, au pied de la tour.'],
-              ['hautecour', 'Le carnet contre Marceau. Et dites à la presse que je la salue.'],
-            ],
-          },
-          { say: [['sacha', 'Lancez l’impression, Inès. Je m’occupe du reste.']], do: { sacha: { gesture: null } } },
-        ],
-        end: { at: [-1, -0.4], face: 180 },
-      },
-    },
-  ],
-};
-
-const TOUR: Chapter = {
-  title: 'Chapitre 4',
-  name: 'La Grande-Tour',
-  start: 'kiosque',
-  guns: ['pistolet', 'mitraillette', 'pompe'],
-  steps: [
-    { kind: 'aller', text: 'Passez prendre du renfort au garage', to: 'garage', car: true },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'garage',
-        mood: 'tension',
-        cast: { nour: { at: [0.9, 1.9], face: 'sacha' }, sacha: { at: [-0.8, 0.3], face: 'nour' }, victoire: { at: [2.4, 0.1], face: 'sacha' } },
-        beats: [
-          { plan: ['large', -1], time: 4 },
-          {
-            say: [
-              ['sacha', 'Nour, il y a la Corneille dans ton garage.'],
-              ['nour', 'Elle a demandé poliment. Moi aussi, ça m’a surprise.'],
-              ['victoire', 'Hautecour m’a volée. Ce soir, aucun Corbeau ne tirera sur vous. Les hommes qui restent sont à lui.'],
-              ['victoire', 'Voici ma carabine. Je veux la revoir. Lui, non.'],
-              ['sacha', 'Je le veux debout, au tribunal. Et Marceau derrière son comptoir.'],
-            ],
-            do: { sacha: { face: 'victoire' } },
-          },
-        ],
-        keep: ['nour', 'victoire'],
-        end: { at: [-1.2, -0.5], face: 180 },
-      },
-    },
-    { kind: 'arme', gun: 'carabine' },
-    { kind: 'aller', text: 'Rejoignez le jardin au pied de la tour', to: 'tour', car: true },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'tour',
-        mood: 'tension',
-        cast: {
-          hautecour: { at: [2.4, -0.5], face: 'sacha' },
-          marceau: { at: [3.3, 1.6], face: 'sacha', kneel: true },
-          sacha: { at: [-1.4, 0], face: 'hautecour', weapon: 'carabine' },
-        },
-        beats: [
-          { plan: ['ville', [-150, 4, 10], [-430, 0, 60], [-190, 2, 5], [-430, 0, 85]], time: 4.5 },
-          {
-            say: [
-              ['hautecour', 'Le carnet, s’il vous plaît. Cette histoire a assez duré.'],
-              ['marceau', 'Ne lui donne rien ! Il ne paie même pas son café !'],
-              ['sacha', 'Le carnet est déjà à l’imprimerie. Avec votre voix, page deux.'],
-              ['hautecour', 'Dans ce cas, il n’y a plus rien à échanger.'],
-            ],
-          },
-          { plan: ['large', -1], time: 1.8, do: { hautecour: { to: [13, -1], run: true }, marceau: { to: [4.2, 2.2] }, sacha: { aim: true } } },
-        ],
-        end: { at: [-1.5, 0], face: 180 },
-      },
-    },
-    { kind: 'combat', text: 'Repoussez les hommes de Hautecour', faction: 'milice', at: [0, 3], waves: [4, 5, 6], level: 2, boss: { health: 260 } },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'tour',
-        mood: 'triomphe',
-        cast: { marceau: { at: [0.8, 0.9], face: 'sacha' }, sacha: { at: [-0.8, 0.3], face: 'marceau', weapon: 'carabine' } },
-        cars: [{ kind: 'sportive', paint: '#b3261e', a: -5 }],
-        beats: [
-          {
-            say: [
-              ['marceau', 'Je vais bien ! Enfin, je vais mal, mais comme d’habitude.'],
-              ['marceau', 'Il file en voiture. S’il quitte la ville, il n’y aura pas de procès. Va !'],
-            ],
-          },
-        ],
-        keep: ['marceau'],
-        end: { at: [-2.5, -0.9], face: 180 },
-      },
-    },
-    { kind: 'volant', text: 'Hautecour s’enfuit : prenez le volant' },
-    { kind: 'poursuite', text: 'Stoppez le commissaire Hautecour', paint: '#0b0c10', time: 150, hits: 5, cruise: 18.5 },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'ici',
-        mood: 'triomphe',
-        cast: {
-          hautecour: { at: [0.9, 0.9], face: 'sacha', kneel: true },
-          sacha: { at: [-0.9, 0.2], face: 'hautecour' },
-          ines: { at: [-2.4, 1], face: 'hautecour' },
-          agent: { at: [8, -0.6], face: 'hautecour' },
-          agent2: { at: [9, 0.7], face: 'hautecour' },
-        },
+        cast: { gabriel: { at: [0.4, 0.2], face: 'sofia' }, sofia: { at: [1.8, 0.1], face: 'gabriel' } },
+        cars: [{ kind: 'berline', paint: '#6d7176', a: -4 }],
         beats: [
           { plan: ['large', 1], time: 2 },
           {
             say: [
-              ['hautecour', 'Vous n’avez rien. Un carnet de bistrot et un truand bavard.'],
-              ['ines', 'Édition spéciale, commissaire. Cent mille exemplaires. Vous êtes très bien, en photo.'],
-            ],
-            do: { hautecour: { kneel: false } },
-          },
-          { plan: ['large', -1], time: 2.6, do: { agent: { to: [2.4, 0] }, agent2: { to: [2.8, 1.4] } } },
-          {
-            say: [
-              ['agent', 'Commissaire Hautecour, veuillez nous suivre.'],
-              ['hautecour', 'Vous savez à qui vous parlez ?'],
-              ['agent', 'Oui. C’est écrit en une.'],
+              say('sofia', 'Tu vas où, maintenant ?'),
+              say('gabriel', 'Chez moi. Boire, je crois.'),
+              say('sofia', 'Et demain ? Le bureau ?'),
+              say('off', '(Gabriel ne répond pas. Elle note un numéro sur un papier.)'),
+              say('sofia', 'Je n’ai pas besoin d’un associé. J’ai besoin de quelqu’un qui conduit proprement, qui ne pose pas trop de questions, et qui a une tête de monsieur tranquille. La police ne regarde jamais les messieurs tranquilles.'),
+              say('gabriel', 'Une tête de monsieur tranquille.'),
+              say('sofia', 'Tu m’as aidée. Je n’oublie jamais ceux qui m’aident.'),
             ],
           },
+          { plan: ['large', -1], time: 4.5, do: { sofia: { to: [9, 0.6], face: 90 } } },
+          { say: [say('gabriel', 'Une tête de monsieur tranquille…')], plan: ['gros', 'gabriel'] },
+          { plan: ['gros', 'gabriel'], time: 2.4, title: ['Fin du prologue', 'À suivre'] },
         ],
-        end: { at: [-1.5, -0.5], face: 180 },
-      },
-    },
-    {
-      kind: 'scene',
-      scene: {
-        stage: 'zinc',
-        mood: 'calme',
-        cast: {
-          marceau: { at: [0.9, 1.2], face: 'sacha', gesture: 'plateau' },
-          sacha: { at: [-0.7, 0.5], face: 'marceau' },
-          nour: { at: [-1.9, 1.2], face: 'marceau' },
-          ines: { at: [2.2, 0.3], face: 'marceau' },
-          victoire: { at: [7, -0.6], face: -90 },
-        },
-        beats: [
-          { plan: ['ville', [-10, 4, 14], [-60, -12, 2], [-38, -3, 5], [-60, -13, 1.5]], time: 4.5, title: ['Épilogue', 'Trois semaines plus tard'] },
-          {
-            say: [
-              ['marceau', 'Le Zinc est rouvert, et personne n’a rien payé à personne. Sauf vous : ça fera douze euros.'],
-              ['nour', 'J’ai réparé ta machine à café. Il y avait un autre carnet dessous.'],
-              ['sacha', 'Marceau…'],
-              ['marceau', 'Des recettes ! Ce sont des recettes ! … Presque toutes.'],
-            ],
-          },
-          { plan: ['gros', 'victoire'], time: 2.6, do: { victoire: { gesture: 'telephone', face: 'sacha' } } },
-          { plan: ['ville', [-60, 10, 8], [-60, -12, 2], [-30, 60, 85], [-420, 0, 60]], time: 8, title: ['Fin', 'Zinc & Bitume'] },
-        ],
-        end: { at: [-1.5, -0.5], face: 180 },
+        end: { at: [0.4, -1], face: 180 },
       },
     },
   ],
 };
 
-export const CHAPTERS: readonly Chapter[] = [PROLOGUE, CORNEILLE, CANAL, UNE, TOUR];
+export const CHAPTERS: readonly Chapter[] = [PROLOGUE];

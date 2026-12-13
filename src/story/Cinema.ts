@@ -52,6 +52,12 @@ export interface Beat {
   /** Répliques : sans `plan`, la caméra choisit un cadrage pour chacune. */
   say?: [string, string][];
   mood?: Mood | null;
+  /** Mini-jeu : la scène attend que le joueur ait tapé ce texte. */
+  type?: string;
+  /** Le joueur doit appuyer sur une touche ; sans `window`, il a tout son temps. */
+  press?: { key: string; label: string; window?: number };
+  /** Plan joué seulement si le joueur a réagi à temps (`hit`) ou non (`miss`). */
+  when?: 'hit' | 'miss';
 }
 
 export interface SceneSpec {
@@ -89,6 +95,8 @@ interface Shot {
   duration: number;
 }
 
+/** Lettre sans accent ni casse : taper « e » suffit pour « é ». */
+const plain = (c: string): string => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const HEAD = 1.58;
 
@@ -107,6 +115,9 @@ export class Cinema {
   private readonly eye = new Vector3();
   private readonly look = new Vector3();
   private fov = 40;
+  private typed = 0;
+  private answer: 'hit' | 'miss' | null = null;
+  private released = false;
 
   constructor(
     private readonly city: City,
@@ -163,6 +174,7 @@ export class Cinema {
     this.clock = 0;
     this.time = 0;
     this.closing = -1;
+    this.answer = null;
     this.view.open();
     this.audio.setMood(scene.mood ?? 'calme');
     this.enter();
@@ -221,6 +233,9 @@ export class Cinema {
     if (!shot) return;
     this.clock = 0;
     this.blip = 0;
+    this.typed = 0;
+    this.released = false;
+    if (shot.beat.press) this.answer = null;
     if (shot.first) {
       for (const [id, cue] of Object.entries(shot.beat.do ?? {})) {
         const a = this.actors.get(id);
@@ -253,17 +268,21 @@ export class Cinema {
     }
     if (shot?.line) {
       // Murmure de voix : une syllabe toutes les quelques lettres.
+      const voice = this.roles[shot.line[0]]?.voice ?? 160;
       const spoken = this.clock < shot.duration - 0.7;
       this.blip -= dt;
-      if (spoken && this.blip <= 0) {
+      if (voice > 0 && spoken && this.blip <= 0) {
         this.blip = 0.085 + Math.random() * 0.07;
-        this.audio.babble(this.roles[shot.line[0]]?.voice ?? 160);
+        this.audio.babble(voice);
       }
     }
-    if (this.closing < 0 && (this.clock >= (shot?.duration ?? 0) || (next && this.clock > 0.25))) {
+    const waiting = this.interact(shot, input);
+    if (this.closing < 0 && !waiting && (this.clock >= (shot?.duration ?? 0) || (next && this.clock > 0.25))) {
       if (this.index < this.shots.length - 1) {
         this.index++;
-        this.enter();
+        while (this.index < this.shots.length - 1 && this.skipped(this.shots[this.index] as Shot)) this.index++;
+        if (this.skipped(this.shots[this.index] as Shot)) this.closing = 0.45;
+        else this.enter();
       } else this.closing = 0.45;
     }
     if (this.closing >= 0) {
@@ -276,11 +295,57 @@ export class Cinema {
     this.view.black(this.closing >= 0 ? 1 - this.closing / 0.45 : clamp(1 - this.time / 0.8, 0, 1));
   }
 
+  private skipped(shot: Shot): boolean {
+    return shot.beat.when !== undefined && shot.beat.when !== this.answer;
+  }
+
+  /** Mini-jeux du plan courant ; vrai tant que le joueur n'a pas fini. */
+  private interact(shot: Shot | undefined, input: Input): boolean {
+    const beat = shot?.beat;
+    if (!shot || (!beat?.type && !beat?.press)) {
+      this.view.typing(null);
+      this.view.ask(null);
+      input.consumeChars();
+      return false;
+    }
+    let waiting = false;
+    if (beat.type) {
+      const text = beat.type;
+      for (const c of input.consumeChars()) {
+        while (this.typed < text.length && !/[\p{L}\p{N}]/u.test(text.charAt(this.typed))) this.typed++;
+        const want = text.charAt(this.typed);
+        if (want && plain(c) === plain(want)) {
+          this.typed++;
+          this.audio.babble(1500);
+        }
+      }
+      while (this.typed < text.length && !/[\p{L}\p{N}]/u.test(text.charAt(this.typed))) this.typed++;
+      waiting = this.typed < text.length;
+      this.view.typing(waiting ? text : null, this.typed);
+    }
+    if (beat.press && this.answer === null) {
+      const { key, label, window } = beat.press;
+      if (input.consume(key)) this.answer = 'hit';
+      else if (window !== undefined && this.clock >= window) this.answer = 'miss';
+      const left = window === undefined ? null : Math.max(0, 1 - this.clock / window);
+      this.view.ask(this.answer === null ? label : null, key.replace(/^char:/, '').toUpperCase(), left);
+      waiting = waiting || this.answer === null;
+    } else this.view.ask(null);
+    if (waiting) this.clock = Math.min(this.clock, Math.max(0, shot.duration - 0.6));
+    else if (!this.released) {
+      this.released = true;
+      this.clock = Math.max(this.clock, shot.duration - 0.5);
+    }
+    return waiting;
+  }
+
   private finish(): void {
     const { done } = this;
     this.done = null;
     this.figures.length = 0;
     this.audio.setMood(null);
+    this.view.typing(null);
+    this.view.ask(null);
     this.view.close();
     done?.();
   }

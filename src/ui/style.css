@@ -684,3 +684,106 @@ kbd {
   font-size: 17px;
   margin-bottom: 14px;
 }
+
+/* Manque : jauge et vignette pulsante. */
+.jauge.manque {
+  position: relative;
+  height: 12px;
+}
+
+.jauge.manque i {
+  background: #c79a3a;
+}
+
+.jauge.manque.fort i {
+  background: var(--alerte);
+}
+
+.jauge.manque small {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px #000;
+}
+
+.voile-manque {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, rgb(24 10 38 / 0.85) 100%);
+  animation: manque 2.6s ease-in-out infinite;
+}
+
+@keyframes manque {
+  50% {
+    transform: scale(1.04);
+    filter: blur(2px);
+  }
+}
+
+/* Cinématiques : mini-jeu de frappe et invites d'action. */
+.cinema .frappe {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: min(760px, 86vw);
+  transform: translateX(-50%);
+  padding: 16px 22px;
+  border-radius: 8px;
+  background: rgb(8 12 22 / 0.78);
+  border: 1px solid rgb(255 255 255 / 0.3);
+  font: 600 clamp(18px, 2.6vh, 26px) / 1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: rgb(255 255 255 / 0.55);
+}
+
+.cinema .frappe small {
+  display: block;
+  margin-bottom: 6px;
+  font: 600 12px var(--texte, sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--laiton);
+}
+
+.cinema .frappe p {
+  margin: 0;
+}
+
+.cinema .frappe span {
+  color: #fff;
+}
+
+.cinema .frappe b {
+  color: #111;
+  background: var(--laiton);
+  border-radius: 2px;
+}
+
+.cinema .invite {
+  position: absolute;
+  left: 50%;
+  bottom: 20vh;
+  transform: translateX(-50%);
+  padding: 10px 18px 14px;
+  border-radius: 8px;
+  background: rgb(8 12 22 / 0.8);
+  border: 1px solid var(--laiton);
+  font-size: clamp(16px, 2.4vh, 22px);
+}
+
+.cinema .invite[hidden] {
+  display: none;
+}
+
+.cinema .invite i {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--laiton);
+}

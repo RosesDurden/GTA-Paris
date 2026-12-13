@@ -17,6 +17,7 @@ import type { Block } from '../world/CityLayout';
 import type { Cinema, SceneSpec } from './Cinema';
 import { CHAPTERS, QUAY_Z, STAGES, type Chapter, type Step } from './script';
 import { Stage } from './Stage';
+import { buildInteriors } from './Interiors';
 
 export interface StoryWorld extends EncounterWorld {
   player: Player;
@@ -71,7 +72,6 @@ interface Run {
 
 const SAVE_KEY = 'zinc-et-bitume/histoire';
 const REACH = 6.5;
-const REWARD = 800;
 const gap = (a: Vec2, b: Vec2): number => Math.hypot(a.x - b.x, a.z - b.z);
 const blankRun = (): Run => ({
   squad: null,
@@ -131,7 +131,7 @@ export class Story {
     private readonly world: StoryWorld,
     private readonly events: StoryEvents,
   ) {
-    this.stages = buildStages(world.city);
+    this.stages = new Map([...buildStages(world.city), ...buildInteriors(world.city, scene)]);
     this.beacon.group.visible = false;
     scene.add(this.beacon.group);
   }
@@ -199,6 +199,7 @@ export class Story {
   begin(chapter: number): void {
     const c = CHAPTERS[chapter] as Chapter;
     const stage = this.stage(c.start);
+    this.world.player.craving = c.craving ?? 30;
     this.resumeAt({ chapter, step: 0, ...stage.at(-1.5, -0.4), yaw: stage.heading(180) });
     if (c.steps[0]?.kind !== 'scene') this.events.message(c.title, c.name);
   }
@@ -273,6 +274,10 @@ export class Story {
         this.events.reward(s.gun);
         this.enter(index + 1);
         return;
+      case 'etat':
+        player.craving = s.craving;
+        this.enter(index + 1);
+        return;
       case 'aller':
         if (s.car) this.ensureCar();
         break;
@@ -317,7 +322,7 @@ export class Story {
 
   private complete(): void {
     const next = CHAPTERS.indexOf(this.chapter) + 1;
-    this.world.player.money += REWARD;
+    this.world.player.money += this.chapter.reward ?? 0;
     if (next < CHAPTERS.length) {
       this.begin(next);
       return;
@@ -515,6 +520,7 @@ export class Story {
     const r = this.run;
     const p = player.position;
     r.age += dt;
+    player.craving = Math.min(100, player.craving + dt * 0.25);
     const { goal } = this;
     this.beacon.group.visible = goal !== null && s.kind !== 'combat' && s.kind !== 'poursuite' && s.kind !== 'volant';
     if (goal) this.beacon.group.position.set(goal.x, 0, goal.z);

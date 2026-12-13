@@ -158,7 +158,7 @@ export class Game {
           this.rig.snap(this.player.yaw);
         },
         equip: (guns) => this.arsenal.equip(guns),
-        finished: () => this.hud.announce('Histoire terminée', 'Paris est à vous : les missions libres vous attendent.', 7),
+        finished: () => this.hud.announce('Fin du prologue', 'La suite arrive. En attendant, la ville est à vous.', 7),
       },
     );
     this.life = new StreetLife(this.scene, this.city, this.pedestrians, this.effects, this.audio);
@@ -930,6 +930,7 @@ export class Game {
           : null,
       arrest: this.playerDown ? 0 : this.police.arrest,
       objective: quest.status,
+      craving: this.story.running ? player.craving : null,
     });
     this.hud.minimap.update({
       center: p,

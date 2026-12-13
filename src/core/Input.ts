@@ -9,6 +9,7 @@ export class Input {
   private mouseX = 0;
   private mouseY = 0;
   private wheelDelta = 0;
+  private readonly chars: string[] = [];
   private lockRefused = false;
   private dragging = false;
   /** Boutons de souris : gauche pour tirer, droit pour viser. */
@@ -25,6 +26,7 @@ export class Input {
       this.pressed.add(e.code);
       // Les touches « lettre » sont aussi lisibles par caractère, quelle que soit la disposition.
       this.pressed.add(`char:${e.key.toLowerCase()}`);
+      if (e.key.length === 1) this.chars.push(e.key);
     });
     window.addEventListener('keyup', (e) => this.down.delete(e.code));
     window.addEventListener('blur', () => this.clear());
@@ -72,6 +74,7 @@ export class Input {
   clear(): void {
     this.down.clear();
     this.pressed.clear();
+    this.chars.length = 0;
     this.dragging = false;
     this.fire = this.aim = false;
   }
@@ -103,6 +106,11 @@ export class Input {
   /** Vrai une seule fois par appui. */
   consume(code: string): boolean {
     return this.pressed.delete(code);
+  }
+
+  /** Caractères tapés depuis le dernier appel (mini-jeu de frappe). */
+  consumeChars(): string[] {
+    return this.chars.splice(0);
   }
 
   consumeMouse(): { x: number; y: number; wheel: number } {

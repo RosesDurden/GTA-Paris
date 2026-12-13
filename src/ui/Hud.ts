@@ -65,6 +65,8 @@ export interface HudState {
   bubbles: readonly { x: number; y: number; text: string }[];
   arrest: number;
   objective: { text: string; time: number | null } | null;
+  /** Manque du héros (0 à 100), ou null hors de l'histoire. */
+  craving: number | null;
 }
 
 function query<T extends Element>(root: ParentNode, selector: string): T {
@@ -95,6 +97,7 @@ export class Hud {
     this.root.hidden = true;
     this.root.innerHTML = `
       <div class="douleur"></div>
+      <div class="voile-manque"></div>
       <div class="directions"><i></i><i></i><i></i><i></i></div>
       <div class="bulles">${'<p></p>'.repeat(4)}</div>
       <div class="viseur"><i></i><i></i><i></i><i></i><b></b><em></em></div>
@@ -103,6 +106,7 @@ export class Hud {
         <div class="etoiles" role="img">${STAR.repeat(5)}</div>
         <div class="jauge sante"><i></i></div>
         <div class="jauge gilet"><i></i></div>
+        <div class="jauge manque" title="Manque"><i></i><small>Manque</small></div>
         <div class="statut"><strong></strong><span></span></div>
       </div>
       <div class="carte"><div class="rue plaque"></div></div>
@@ -156,6 +160,12 @@ export class Hud {
     this.bar('.sante i', s.health / 100);
     this.show('.gilet', s.armor > 0.5);
     this.bar('.gilet i', s.armor / 100);
+    this.show('.manque', s.craving !== null);
+    if (s.craving !== null) {
+      this.bar('.manque i', s.craving / 100);
+      this.set('.manque', String(s.craving > 70), (e, v) => e.classList.toggle('fort', v === 'true'));
+      this.set('.voile-manque', (Math.max(0, s.craving - 45) / 55).toFixed(2), (e, v) => (e.style.opacity = v));
+    } else this.set('.voile-manque', '0.00', (e, v) => (e.style.opacity = v));
     this.combat(dt, s);
     this.set('.sante', String(s.health < 35), (e, v) => e.classList.toggle('faible', v === 'true'));
     this.text('.statut strong', s.status);
@@ -261,7 +271,7 @@ export class Hud {
     main.push({ label: 'Ville libre', run: () => menu.onFree(), second: true });
     this.openScreen(
       `<div class="enseigne plaque"><small>Paris, fin d’après-midi</small><h1>Zinc &amp; Bitume</h1></div>
-       <p class="accroche">Un carnet, deux bandes, un commissaire trop bien renseigné. Suivez Sacha dans l’histoire, ou parcourez la ville à votre guise.</p>
+       <p class="accroche">Onze ans de bureau, un flacon dans la poche et une rencontre qui change tout. Suivez Gabriel dans l’histoire, ou parcourez la ville à votre guise.</p>
        <div class="menu"></div>
        <div class="chapitres"></div>
        <details><summary>Commandes</summary>${COMMANDS}</details>`,

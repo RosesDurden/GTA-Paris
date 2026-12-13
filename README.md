@@ -1,7 +1,6 @@
 # Zinc & Bitume
 
 Prototype de jeu d'action et de tir en monde ouvert à la 3e personne, dans un Paris stylisé de fin d'après-midi.
-Deux bandes, les Corbeaux et la bande du Canal, s'y affrontent au fil des missions.
 Il tourne dans le navigateur avec Three.js, cannon-es et TypeScript. La ville, les véhicules, les personnages,
 les textures et les sons sont générés par le code : aucun fichier image, modèle ou audio.
 
@@ -51,24 +50,22 @@ Les touches de déplacement suivent leur position physique : rien à régler sur
 ## Mode histoire
 
 Le menu propose « Commencer l'histoire », « Ville libre » et les chapitres déjà débloqués.
-Marceau, patron de bistrot, cache un carnet que la Corneille et le commissaire Hautecour veulent récupérer.
+L'histoire suit Gabriel Valmont, gestionnaire de sinistres au bout du rouleau, et Sofia, rencontrée lors d'un braquage d'épicerie. Le texte de référence est dans [`docs/histoire/`](docs/histoire/README.md).
 
-| Partie     | Titre            | Au programme                                                     |
-| ---------- | ---------------- | ---------------------------------------------------------------- |
-| Prologue   | Dernière tournée | protéger Marceau, puis fuir en voiture                           |
-| Chapitre 1 | La Corneille     | nettoyer un jardin, puis arrêter la voiture de la Corneille      |
-| Chapitre 2 | Dix pour cent    | voler une sacoche, puis semer la police                          |
-| Chapitre 3 | En une           | affronter Basile et la bande du Canal, puis rapporter les preuves |
-| Chapitre 4 | La Grande-Tour   | assaut au pied de la tour, poursuite finale et épilogue          |
+| Partie   | Titre       | Au programme                                                                                   |
+| -------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| Prologue | Huit heures | le bureau (mini-jeu de frappe), la blague de Manuel, la voiture, l'épicerie, le braquage      |
 
-- **Cinématiques :** Espace ou clic pour la réplique suivante, Entrée pour passer la scène.
-- **Échec :** la partie reprend au dernier point de passage, et un combat reprend à la vague atteinte. Le menu Échap permet aussi d'y revenir.
+- **Jauge de manque :** en haut à gauche, elle monte avec le temps. Les cachets l'apaisent ; à partir de 70 %, l'écran se voile.
+- **Cinématiques :** Espace ou clic pour la réplique suivante, Entrée pour passer la scène. Pendant une scène, certaines invites demandent une touche (frappe au clavier, `O` pour accepter, `T` pour tousser).
+- **Décors intérieurs :** le bureau et l'épicerie sont des pièces closes construites dans `src/story/Interiors.ts`.
+- **Échec :** la partie reprend au dernier point de passage.
 - **Sauvegarde :** la progression est gardée dans le navigateur.
 
 ## Règles
 
 - **Combat :** la santé remonte après quatre secondes sans dégât. Une croix rouge au centre du réticule signale un obstacle devant le canon.
-- **À couvert :** A plaque Sacha contre l'étal, la voiture, l'arbre ou le mur le plus proche. Les touches de déplacement longent l'abri.
+- **À couvert :** A plaque Gabriel contre l'étal, la voiture, l'arbre ou le mur le plus proche. Les touches de déplacement longent l'abri.
   Viser fait sortir pour tirer, par-dessus un abri bas ou à l'angle d'un mur ; relâcher fait rentrer. Tirer sans viser part à l'aveugle, sans précision.
   A avec une direction file vers l'abri suivant. A seul, reculer ou Espace (roulade) font sortir. Les adversaires finissent par contourner l'abri.
 - **Voitures :** trop abîmées, elles prennent feu puis explosent au bout de quelques secondes.
@@ -108,7 +105,7 @@ Quelques repères pour régler le jeu :
 - densité de circulation et de piétons : constantes en tête de `TrafficSystem.ts` et `PedestrianSystem.ts` ;
 - dégâts, cadence et chargeurs : `src/entities/Weapons.ts` ; précision et réflexes adverses : `FighterSystem.ts` ; abris : `src/entities/Cover.ts` ;
 - vagues et récompenses : `MissionSystem.ts` ;
-- dialogues, plans et étapes des chapitres : `src/story/script.ts` ;
+- dialogues, plans et étapes des chapitres : `src/story/script.ts` ; décors d'intérieur : `src/story/Interiors.ts` ;
 - étals, musiciens, groupes de passants : `src/world/StreetDecor.ts` ; cyclistes, pigeons, bateaux : `StreetLife.ts` ;
 - seuils des étoiles : `WantedSystem.ts` ; nombre de patrouilles : `PoliceSystem.ts` ;
 - lumière et brouillard : `src/world/Sky.ts` ; bloom et étalonnage : `src/systems/RenderPipeline.ts`.

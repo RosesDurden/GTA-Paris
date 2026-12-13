@@ -22,17 +22,17 @@ const COVER_RUSH = 5.6;
 export const STAND_HEIGHT = 1.78;
 export const CROUCH_HEIGHT = 1.12;
 
-/** Sacha, le personnage du jeu : caban marine et écharpe rouge. */
-export const SACHA: Look = {
-  skin: new Color('#e2b48f'),
-  hair: new Color('#2a1b14'),
-  top: new Color('#1f2f4d'),
-  bottom: new Color('#3a3d45'),
-  shoes: new Color('#6a4327'),
+/** Gabriel, le personnage du jeu : chemise froissée gris-bleu, pantalon de costume. */
+export const GABRIEL: Look = {
+  skin: new Color('#d8b496'),
+  hair: new Color('#3a2a20'),
+  top: new Color('#c4cbd3'),
+  bottom: new Color('#2f3139'),
+  shoes: new Color('#2a1f1a'),
   hat: null,
-  scarf: new Color('#c2322b'),
+  scarf: null,
   coat: false,
-  scale: 1.02,
+  scale: 1.04,
 };
 
 export interface MoveIntent {
@@ -54,11 +54,13 @@ export class Player {
   health = 100;
   armor = 0;
   money = 250;
+  /** Manque d'alcool et de médicaments, de 0 (apaisé) à 100 (à bout). */
+  craving = 30;
   /** Secondes depuis le dernier dégât : la santé remonte quand on se met à l'abri. */
   calm = 99;
   crouched = false;
   aiming = false;
-  /** Abri auquel Sacha est plaqué, ou null. */
+  /** Abri auquel le joueur est plaqué, ou null. */
   cover: Cover | null = null;
   x: number;
   z: number;
@@ -87,7 +89,7 @@ export class Player {
   ) {
     this.x = this.px = spawn.x;
     this.z = this.pz = spawn.z;
-    this.figure = { x: 0, y: 0, z: 0, yaw: 0, phase: 0, gait: 0, pose: 'debout', tilt: 0, look: SACHA, crouch: 0, stride: 0 };
+    this.figure = { x: 0, y: 0, z: 0, yaw: 0, phase: 0, gait: 0, pose: 'debout', tilt: 0, look: GABRIEL, crouch: 0, stride: 0 };
   }
 
   get visible(): boolean {
