@@ -15,7 +15,7 @@ Noms et âges provisoires.
 | Rival | **Dario Kessler** | 38 | Concurrent de Castellan, expansif, violent |
 | Policier | **Capitaine Inès Rahmani** | 44 | Brigade des stupéfiants, méthodique |
 | Famille | **Odile Valmont** | 63 | Mère de Gabriel, inquiète, au téléphone |
-| Père | **Gabriel Valmont** | 63 | Père de Gabriel, décédé, apparaît dans des flash-backs. Son décès est en partie une raison de ses nombreuses dépendances |
+| Père | **Étienne Valmont** | 63 (à sa mort : 49 ans) | Père de Gabriel, décédé, apparaît dans des flash-backs. Son décès est en partie une raison de ses nombreuses dépendances |
 | Voisin | **M. Pelletier** | 71 | Voisin de Gabriel, seul témoin de son déclin |
 | Dealer / médecin | **Dr Jean-Marc Roux** | 57 | Médecin qui prescrit trop facilement |
 
