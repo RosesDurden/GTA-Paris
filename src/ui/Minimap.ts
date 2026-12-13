@@ -27,7 +27,6 @@ export interface MinimapView {
   fighters: readonly { x: number; z: number; tone: 'hostile' | 'police' | 'neutre' }[];
   pickups: readonly { x: number; z: number; color: string }[];
   shops: readonly Vec2[];
-  event: Vec2 | null;
   time: number;
 }
 
@@ -184,7 +183,6 @@ export class Minimap {
         const [color, glyph] = PINS[o.kind] ?? ['#444', '?'];
         pin(o, color, glyph);
       }
-      if (view.event) pin(view.event, blink ? '#e02318' : '#7c120c', '✕');
     }
 
     // Joueur.

@@ -113,7 +113,8 @@ export class CombatSystem {
     const { player } = this;
     if (player.mode !== 'pied') return false;
     const a = this.aim.point;
-    const o = { x: player.x, y: player.y + (player.crouched ? 0.95 : 1.45), z: player.z };
+    const spot = player.firingSpot;
+    const o = { x: spot.x, y: player.y + player.muzzleHeight, z: spot.z };
     const d = { x: a.x - o.x, y: a.y - o.y, z: a.z - o.z };
     const l = Math.hypot(d.x, d.y, d.z) || 1;
     const hit = this.ballistics.trace(o, { x: d.x / l, y: d.y / l, z: d.z / l }, l, [], player, null);
@@ -136,7 +137,7 @@ export class CombatSystem {
     const car = player.mode === 'conduit' ? player.vehicle : null;
     // En voiture, l'arme passe par la vitre la plus proche de la cible.
     const reach = car ? 1.15 : 0.25 + MUZZLE[weapon];
-    const height = car ? 1.2 : player.y + (player.crouched ? 0.95 : 1.45);
+    const height = car ? 1.2 : player.y + player.muzzleHeight;
     const side = car ? 0 : 0.1;
     const from = { x: p.x + fx * reach - fz * side, y: height, z: p.z + fz * reach + fx * side };
     // Canon déjà dans un mur : le coup part depuis le buste.
@@ -148,7 +149,8 @@ export class CombatSystem {
     let dy = a.y - from.y;
     let dz = a.z - from.z;
     const l = Math.hypot(dx, dy, dz) || 1;
-    const spread = arsenal.spread(player.aiming || car !== null, car ? Math.abs(car.speed) * 0.5 : player.speed, player.crouched);
+    const loose = player.cover?.blind ? 3 : 1;
+    const spread = loose * arsenal.spread(player.aiming || car !== null, car ? Math.abs(car.speed) * 0.5 : player.speed, player.crouched);
     const angle = Math.random() * 6.28;
     const r = Math.sqrt(Math.random()) * spread;
     dx = dx / l - fz * Math.cos(angle) * r;

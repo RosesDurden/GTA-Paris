@@ -9,6 +9,8 @@ export interface View {
   /** Arme levée : la caméra passe par-dessus l'épaule droite. */
   aiming: boolean;
   armed: boolean;
+  /** Épaule choisie : 1 à droite, -1 à gauche. */
+  shoulder: number;
 }
 
 /** Caméra orbitale à la 3e personne, avec transition douce entre marche et conduite. */
@@ -92,7 +94,7 @@ export class CameraRig {
       }
     } else {
       tx = player.figure.x;
-      ty = player.figure.y + 1.58 - 0.5 * (player.figure.crouch ?? 0);
+      ty = player.figure.y + 1.58 - 0.5 * (player.figure.crouch ?? 0) + 0.28 * (player.figure.tuck ?? 0);
       if (player.rolling) ty -= 0.35;
       if (view.aiming) {
         wantedDistance = 2.5;
@@ -116,14 +118,15 @@ export class CameraRig {
     this.distance = damp(this.distance, wantedDistance * (view.aiming ? 1 : this.zoom), view.aiming ? 13 : 5, dt);
     // Décalage à droite de l'épaule, réduit si un mur gêne de ce côté.
     const shift = driving ? (view.aiming ? 0.7 : 0) : view.aiming ? 0.72 : view.armed ? 0.42 : 0;
+    const hand = driving ? 1 : view.shoulder;
     let side = shift;
     if (shift > 0) {
-      const rx = -Math.cos(this.yaw);
-      const rz = Math.sin(this.yaw);
+      const rx = -Math.cos(this.yaw) * hand;
+      const rz = Math.sin(this.yaw) * hand;
       const wall = this.colliders.raycast(this.focus, { x: this.focus.x + rx * (shift + 0.3), z: this.focus.z + rz * (shift + 0.3) });
       if (wall < 1) side = Math.max(0, wall * (shift + 0.3) - 0.3);
     }
-    this.side = damp(this.side, side, 12, dt);
+    this.side = damp(this.side, side * hand, 12, dt);
     const ox = this.focus.x - Math.cos(this.yaw) * this.side;
     const oz = this.focus.z + Math.sin(this.yaw) * this.side;
 

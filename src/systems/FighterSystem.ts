@@ -12,7 +12,7 @@ import { nextWaypoint } from './Pursuit';
 
 /** Deux bandes rivales inventées, les hommes de main du commissaire, et la police. */
 export type Faction = 'corbeaux' | 'canal' | 'milice' | 'police';
-export type Purpose = 'repaire' | 'mission' | 'evenement' | 'equipage';
+export type Purpose = 'repaire' | 'mission' | 'evenement' | 'equipage' | 'deroute';
 
 export const FACTION_LABEL: Record<Faction, string> = {
   corbeaux: 'Les Corbeaux',
@@ -38,6 +38,8 @@ interface Foe extends Point3 {
   vehicle: Vehicle | null;
   ref: object;
   faction: Faction | null;
+  /** Le joueur est plaqué contre un abri. */
+  covered?: boolean;
 }
 
 interface Cover extends Vec2 {
@@ -206,6 +208,13 @@ export class FighterSystem {
     if (k >= 0) this.squads.splice(k, 1);
   }
 
+  /** Mission terminée : les survivants baissent les armes, s'enfuient et disparaissent. */
+  disperse(squad: Squad): void {
+    squad.purpose = 'deroute';
+    squad.hostile = false;
+    for (const m of squad.members) if (!m.dead) this.forget(m);
+  }
+
   targets(out: Target[]): void {
     for (const f of this.all) if (!f.dead) out.push({ x: f.x, y: f.y, z: f.z, height: f.height, owner: f });
   }
@@ -221,14 +230,14 @@ export class FighterSystem {
   /** Un tir du joueur met en alerte les bandes toutes proches. */
   provoke(x: number, z: number, radius: number): void {
     for (const s of this.squads) {
-      if (s.faction === 'police' || s.hostile) continue;
+      if (s.faction === 'police' || s.hostile || s.purpose === 'deroute') continue;
       if (s.members.some((m) => !m.dead && Math.hypot(m.x - x, m.z - z) < radius)) s.hostile = true;
     }
   }
 
   damage(f: Fighter, amount: number, byPlayer: boolean, dir: Vec2): void {
     if (f.dead) return;
-    if (byPlayer && f.squad.faction !== 'police') f.squad.hostile = true;
+    if (byPlayer && f.squad.faction !== 'police' && f.squad.purpose !== 'deroute') f.squad.hostile = true;
     if (f.armor > 0) {
       const absorbed = Math.min(f.armor, amount * 0.6);
       f.armor -= absorbed;
@@ -260,15 +269,18 @@ export class FighterSystem {
           vehicle: driving ? player.vehicle : null,
           ref: player,
           faction: null,
+          covered: player.cover !== null,
         }
       : null;
     for (const f of this.all) {
-      if (!f.dead) this.foes.push({ x: f.x, y: f.y, z: f.z, height: f.height, speed: Math.hypot(f.vx, f.vz), vehicle: null, ref: f, faction: f.squad.faction });
+      if (!f.dead && f.squad.purpose !== 'deroute') this.foes.push({ x: f.x, y: f.y, z: f.z, height: f.height, speed: Math.hypot(f.vx, f.vz), vehicle: null, ref: f, faction: f.squad.faction });
     }
     this.attackers = 0;
     for (const f of [...this.all]) {
       if (!f.dead) {
-        if (f.squad.purpose === 'evenement' && Math.hypot(f.x - p.x, f.z - p.z) > 165) this.remove(f);
+        const away = Math.hypot(f.x - p.x, f.z - p.z);
+        if (f.squad.purpose === 'deroute') this.flee(f, p, away, dt);
+        else if (f.squad.purpose === 'evenement' && away > 165) this.remove(f);
         else this.step(f, dt);
         continue;
       }
@@ -279,6 +291,16 @@ export class FighterSystem {
       const s = this.squads[k] as Squad;
       if (s.purpose !== 'equipage' && s.members.length === 0) this.squads.splice(k, 1);
     }
+  }
+
+  private flee(f: Fighter, p: Vec2, away: number, dt: number): void {
+    if (away > 55) {
+      this.remove(f);
+      return;
+    }
+    const k = 12 / (away || 1);
+    this.move(f, { x: f.x + (f.x - p.x) * k, z: f.z + (f.z - p.z) * k }, 5.4, dt);
+    if (!f.dead) this.animate(f, false, false, dt);
   }
 
   private fall(f: Fighter, dt: number): void {
@@ -426,13 +448,15 @@ export class FighterSystem {
     if (f.target && f.lastSeen) {
       const foe = f.target;
       const d = Math.hypot(foe.x - f.x, foe.z - f.z);
-      if (f.unseen > 2.2) {
+      // Un joueur à l'abri fixe ses adversaires : certains le débordent, les autres attendent plus longtemps.
+      const patience = foe.covered ? (f.slide > 0 ? 8 : 13) : 2.2;
+      if (f.unseen > patience) {
         // Cible perdue : avance vers sa dernière position, sans s'éloigner du repaire.
         const strayed = Math.hypot(f.lastSeen.x - squad.home.x, f.lastSeen.z - squad.home.z) > squad.leash;
         f.cover = null;
         destination = strayed ? squad.home : f.lastSeen;
         speed = 3.6;
-        raise = f.unseen < 5;
+        raise = f.unseen < patience + 3;
         if (Math.hypot(f.x - f.lastSeen.x, f.z - f.lastSeen.z) < 2.5) f.unseen += dt * 4;
       } else {
         if (f.replan <= 0) this.plan(f, foe);

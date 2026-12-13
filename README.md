@@ -1,7 +1,7 @@
 # Zinc & Bitume
 
 Prototype de jeu d'action et de tir en monde ouvert à la 3e personne, dans un Paris stylisé de fin d'après-midi.
-Deux bandes, les Corbeaux et la bande du Canal, s'y disputent les rues.
+Deux bandes, les Corbeaux et la bande du Canal, s'y affrontent au fil des missions.
 Il tourne dans le navigateur avec Three.js, cannon-es et TypeScript. La ville, les véhicules, les personnages,
 les textures et les sons sont générés par le code : aucun fichier image, modèle ou audio.
 
@@ -36,6 +36,7 @@ Ouvrez ensuite l'adresse affichée (par défaut http://localhost:5173).
 | 1 à 5               | choisir une arme                    | choisir une arme                 |
 | Molette             | changer d'arme                      | zoom                             |
 | G                   | lancer une grenade                  |                                  |
+| A (Q en QWERTY)     | se mettre à couvert, quitter l'abri |                                  |
 | C                   | s'accroupir, se relever             |                                  |
 | Maj                 | courir                              |                                  |
 | Espace              | sauter ; roulade en visant          | frein à main                     |
@@ -66,15 +67,17 @@ Marceau, patron de bistrot, cache un carnet que la Corneille et le commissaire H
 
 ## Règles
 
-- **Combat :** la santé remonte après quatre secondes sans dégât. Accroupi derrière un étal ou une voiture,
-  viser suffit à se lever pour tirer par-dessus. Une croix rouge au centre du réticule signale un obstacle devant le canon.
+- **Combat :** la santé remonte après quatre secondes sans dégât. Une croix rouge au centre du réticule signale un obstacle devant le canon.
+- **À couvert :** A plaque Sacha contre l'étal, la voiture, l'arbre ou le mur le plus proche. Les touches de déplacement longent l'abri.
+  Viser fait sortir pour tirer, par-dessus un abri bas ou à l'angle d'un mur ; relâcher fait rentrer. Tirer sans viser part à l'aveugle, sans précision.
+  A avec une direction file vers l'abri suivant. A seul, reculer ou Espace (roulade) font sortir. Les adversaires finissent par contourner l'abri.
 - **Voitures :** trop abîmées, elles prennent feu puis explosent au bout de quelques secondes.
 - **Butin :** les adversaires laissent armes, munitions, soins ou argent. D'autres objets sont cachés en ville.
 - **Armuriers (€ sur la carte) :** gilet, soins, munitions et grenades pour 150 €.
 - **Recherche :** tirs, chocs et vols font monter l'indice, de 1 à 5 étoiles. Les policiers descendent de voiture,
   se mettent à couvert et tirent à partir de trois étoiles ou si vous avez ouvert le feu. Sinon, ils interpellent.
 - **Fuite :** restez hors de vue des patrouilles ; elles fouillent autour de votre dernière position connue.
-- **Fusillades de rue :** des affrontements éclatent régulièrement dans le quartier, signalés par une croix sur la carte.
+- **Ville libre :** les rues sont calmes. Les bandes n'apparaissent que dans les missions ; hors mission, seuls vos propres délits attirent la police.
 
 En ville libre, les halos colorés lancent des missions :
 
@@ -103,8 +106,8 @@ Quelques repères pour régler le jeu :
 - taille des îlots, largeur des rues et noms : `src/world/CityLayout.ts` ;
 - vitesse, puissance et adhérence des voitures : `VEHICLE_SPECS` dans `src/entities/VehicleModel.ts` ;
 - densité de circulation et de piétons : constantes en tête de `TrafficSystem.ts` et `PedestrianSystem.ts` ;
-- dégâts, cadence et chargeurs : `src/entities/Weapons.ts` ; précision et réflexes adverses : `FighterSystem.ts` ;
-- vagues et récompenses : `MissionSystem.ts` ; fréquence des fusillades de rue : `StreetEvents.ts` ;
+- dégâts, cadence et chargeurs : `src/entities/Weapons.ts` ; précision et réflexes adverses : `FighterSystem.ts` ; abris : `src/entities/Cover.ts` ;
+- vagues et récompenses : `MissionSystem.ts` ;
 - dialogues, plans et étapes des chapitres : `src/story/script.ts` ;
 - étals, musiciens, groupes de passants : `src/world/StreetDecor.ts` ; cyclistes, pigeons, bateaux : `StreetLife.ts` ;
 - seuils des étoiles : `WantedSystem.ts` ; nombre de patrouilles : `PoliceSystem.ts` ;

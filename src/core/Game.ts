@@ -1,5 +1,6 @@
 import { PointLight, Scene, Vector3 } from 'three';
 import { CrowdRenderer, type Figure } from '../entities/Crowd';
+import { Cover } from '../entities/Cover';
 import { Player, type MoveIntent } from '../entities/Player';
 import type { Vehicle } from '../entities/Vehicle';
 import { WEAPONS, WEAPON_ORDER, type GunId } from '../entities/Weapons';
@@ -16,7 +17,6 @@ import { PedestrianSystem } from '../systems/PedestrianSystem';
 import { PickupSystem, type Pickup } from '../systems/PickupSystem';
 import { PoliceSystem } from '../systems/PoliceSystem';
 import { RenderPipeline } from '../systems/RenderPipeline';
-import { StreetEvents } from '../systems/StreetEvents';
 import { StreetLife } from '../systems/StreetLife';
 import { TrafficSystem, type Viewer } from '../systems/TrafficSystem';
 import { WantedSystem } from '../systems/WantedSystem';
@@ -56,7 +56,6 @@ export class Game {
   readonly arsenal = new Arsenal();
   readonly combat: CombatSystem;
   readonly pickups: PickupSystem;
-  readonly events: StreetEvents;
   readonly life: StreetLife;
   readonly rig: CameraRig;
   readonly hud: Hud;
@@ -80,6 +79,8 @@ export class Game {
   private crouching = false;
   /** Garde l'arme levée un instant après un tir au jugé. */
   private raised = 0;
+  private coverHint = false;
+  private hintTimer = 0;
   private noiseTimer = 0;
   private readonly shops: Vec2[] = [];
   private readonly shopBeacons: Beacon[] = [];
@@ -160,7 +161,6 @@ export class Game {
         finished: () => this.hud.announce('Histoire terminée', 'Paris est à vous : les missions libres vous attendent.', 7),
       },
     );
-    this.events = new StreetEvents(this.city, this.fleet, fighters, (text) => this.hud.toast(text));
     this.life = new StreetLife(this.scene, this.city, this.pedestrians, this.effects, this.audio);
     this.player.armed = this.arsenal.armed;
     for (const [i, j, along] of [
@@ -296,6 +296,8 @@ export class Game {
     const reload = input.consume('KeyR');
     const grenade = input.consume('KeyG');
     const crouch = input.consume('KeyC');
+    // Touche physique : A sur un clavier AZERTY, Q sur un QWERTY.
+    const cover = input.consume('KeyQ');
     let changed = false;
     WEAPON_ORDER.forEach((id, k) => {
       if (input.consume(`Digit${k + 1}`)) changed = arsenal.select(id) || changed;
@@ -307,7 +309,11 @@ export class Game {
     if (changed) this.audio.reload();
     if (!this.playerActive) return;
     if (reload && arsenal.reload()) this.audio.reload();
-    if (crouch && player.mode === 'pied') this.crouching = !this.crouching;
+    if (crouch && player.mode === 'pied') {
+      this.crouching = player.cover ? true : !this.crouching;
+      player.cover = null;
+    }
+    if (cover) this.toggleCover();
     if (grenade && arsenal.grenades > 0 && player.mode === 'pied' && !player.stunned) {
       arsenal.grenades--;
       this.combat.throwGrenade();
@@ -320,6 +326,45 @@ export class Game {
       const v = this.enterable();
       if (v) this.enterVehicle(v);
     }
+  }
+
+  /** Direction demandée au clavier, dans le repère du monde (norme 0 ou 1). */
+  private get heading(): Vec2 {
+    const { moveX, moveY } = this.input;
+    const l = Math.hypot(moveX, moveY);
+    if (l === 0) return { x: 0, z: 0 };
+    const sin = Math.sin(this.rig.yaw);
+    const cos = Math.cos(this.rig.yaw);
+    return { x: (sin * moveY - cos * moveX) / l, z: (cos * moveY + sin * moveX) / l };
+  }
+
+  private get canHide(): boolean {
+    const { player } = this;
+    return player.mode === 'pied' && player.grounded && !player.stunned && !player.rolling;
+  }
+
+  /** Se plaque contre l'abri le plus proche, file vers le suivant ou quitte l'abri. */
+  private toggleCover(): void {
+    const { player } = this;
+    if (!this.canHide) return;
+    const way = this.heading;
+    const moving = way.x !== 0 || way.z !== 0;
+    const look = { x: Math.sin(this.rig.yaw), z: Math.cos(this.rig.yaw) };
+    const { vehicles } = this.fleet;
+    const from = player.cover;
+    if (from) {
+      const next = moving ? Cover.find(this.city, vehicles, player, way, 7, { skip: from, ahead: 0.75, look: { x: -from.face.nx, z: -from.face.nz } }) : null;
+      player.cover = null;
+      if (next) player.takeCover(next);
+      return;
+    }
+    const spot = (moving ? Cover.find(this.city, vehicles, player, way, 5, { ahead: 0.6, look }) : null) ?? Cover.find(this.city, vehicles, player, look, 2.6);
+    if (!spot) {
+      this.hud.toast('Aucun abri à portée.');
+      return;
+    }
+    this.crouching = false;
+    player.takeCover(spot);
   }
 
   private get nearShop(): boolean {
@@ -487,7 +532,8 @@ export class Game {
     if (usable && (pressed || held)) {
       this.raised = 0.9;
       // L'arme doit être levée avant que le premier coup parte.
-      const ready = driving || arsenal.current === 'poings' || arsenal.armed.aim > 0.75;
+      const ready = driving || arsenal.current === 'poings' || (arsenal.armed.aim > 0.75 && player.exposed);
+      if (pressed && player.walled) this.hud.toast('Longez le mur jusqu’à un angle pour tirer.');
       const result = ready ? arsenal.trigger(pressed || !arsenal.spec.auto, held) : null;
       if (result === 'tir') this.shoot();
       else if (result === 'vide' && !arsenal.reload()) this.audio.dry();
@@ -497,10 +543,10 @@ export class Game {
     }
     const { slot } = arsenal;
     if (slot && slot.magazine === 0 && slot.reserve > 0 && !arsenal.isReloading && arsenal.armed.recoil < 0.1 && arsenal.reload()) this.audio.reload();
-    const up = active && usable && (input.aim || this.raised > 0);
+    const up = active && usable && !player.walled && (input.aim || this.raised > 0);
     const p = player.position;
     const a = this.combat.aim.point;
-    const pitch = Math.atan2(player.y + (player.crouched ? 0.95 : 1.45) - a.y, Math.max(0.8, Math.hypot(a.x - p.x, a.z - p.z)));
+    const pitch = Math.atan2(player.y + player.muzzleHeight - a.y, Math.max(0.8, Math.hypot(a.x - p.x, a.z - p.z)));
     arsenal.update(h, up && !driving, pitch);
     return up;
   }
@@ -568,6 +614,7 @@ export class Game {
 
     const active = this.playerActive;
     this.combat.refresh(active);
+    if (!active) player.cover = null;
     const up = this.handleWeapon(h, active);
     if (input.run && !up && input.moveY !== 0) this.crouching = false;
     const intent: MoveIntent = {
@@ -578,6 +625,7 @@ export class Game {
       aim: up,
       face: this.rig.yaw,
       crouch: this.crouching && !(up && this.behindLowCover),
+      blind: up && !input.aim,
     };
     const jump = input.consume('Space');
     if (player.mode === 'conduit' && player.vehicle) {
@@ -587,16 +635,9 @@ export class Game {
       controls.handbrake = active ? input.space : true;
       player.vehicle.horn = active && input.horn;
     } else if (active) {
-      const { moveX, moveY } = input;
-      const l = Math.hypot(moveX, moveY);
-      if (l > 0) {
-        const sin = Math.sin(this.rig.yaw);
-        const cos = Math.cos(this.rig.yaw);
-        intent.x = (sin * moveY - cos * moveX) / l;
-        intent.z = (cos * moveY + sin * moveX) / l;
-      }
+      Object.assign(intent, this.heading);
       // En visant ou accroupi, Espace déclenche une roulade.
-      if (jump && (up || this.crouching)) player.startRoll(intent);
+      if (jump && (up || this.crouching || player.cover)) player.startRoll(intent);
       else intent.jump = jump;
     }
 
@@ -681,7 +722,6 @@ export class Game {
     this.noiseTimer -= dt;
     this.combat.fighters.update(dt, player, this.playerActive);
     this.combat.update(dt);
-    this.events.update(dt, center, this.quest.running || wanted.level >= 3);
     this.life.update(dt, this.time, center, this.fleet.vehicles);
     this.pickups.update(dt, this.time, center, player.mode === 'pied' && this.playerActive ? 1.4 : 0, (p) => this.take(p));
     this.city.update(dt, center.x, center.z);
@@ -802,8 +842,9 @@ export class Game {
     const stepped = player.render(alpha, dt);
     if (stepped && !this.paused) this.audio.step(player.figure.gait > 1.3);
     const filming = this.cinema.active;
-    const aiming = this.input.aim && this.playerActive && !player.rolling && (player.mode === 'pied' || player.mode === 'conduit') && this.arsenal.current !== 'poings';
-    this.rig.update(dt || 1 / 60, alpha, player, this.input.consumeMouse(), { aiming, armed: this.arsenal.current !== 'poings' });
+    const aiming = this.input.aim && this.playerActive && !player.rolling && (player.mode === 'pied' || player.mode === 'conduit') && this.arsenal.current !== 'poings' && !player.walled;
+    const { cover } = player;
+    this.rig.update(dt || 1 / 60, alpha, player, this.input.consumeMouse(), { aiming, armed: this.arsenal.current !== 'poings', shoulder: cover && !cover.low ? cover.lean || cover.side : 1 });
     if (filming) this.cinema.frame(this.rig.camera);
     this.rig.camera.updateMatrixWorld();
     this.combat.updateAim(this.rig.camera);
@@ -839,7 +880,20 @@ export class Game {
     });
   }
 
+  /** Abri proche signalé pendant un affrontement, recherché quelques fois par seconde. */
+  private updateCoverHint(dt: number): void {
+    this.hintTimer -= dt;
+    if (this.hintTimer > 0) return;
+    this.hintTimer = 0.25;
+    const { player } = this;
+    const { fighters } = this.combat;
+    const danger = fighters.all.some((f) => !f.dead && fighters.hostileToPlayer(f) && Math.hypot(f.x - player.x, f.z - player.z) < 55);
+    const look = { x: Math.sin(this.rig.yaw), z: Math.cos(this.rig.yaw) };
+    this.coverHint = danger && this.playerActive && this.canHide && !player.cover && Cover.find(this.city, this.fleet.vehicles, player, look, 2.6) !== null;
+  }
+
   private updateHud(dt: number): void {
+    this.updateCoverHint(dt);
     const { player, wanted, quest } = this;
     const v = player.vehicle;
     const driving = player.mode === 'conduit' && v !== null;
@@ -852,7 +906,7 @@ export class Game {
     const aimedAt = this.combat.aim.hit?.target?.owner;
     const hot = this.combat.fighters.all.some((f) => f === aimedAt);
     // Ouverture du réticule : dispersion réelle projetée à l'écran.
-    const spread = arsenal.spread(this.input.aim, player.speed, player.crouched);
+    const spread = (player.cover?.blind ? 3 : 1) * arsenal.spread(this.input.aim, player.speed, player.crouched);
     const gap = 3 + (spread * window.innerHeight) / (2 * Math.tan((this.rig.camera.fov * Math.PI) / 360));
     this.hud.update(dt, {
       armor: player.armor,
@@ -864,12 +918,14 @@ export class Game {
       evading: wanted.level > 0 && wanted.evasion > 0.02,
       health: player.health,
       status: driving ? v.spec.label : arsenal.spec.label,
-      detail: driving ? (v.fire === null ? `État ${Math.round(100 - v.damage)} %` : 'En feu, sortez !') : player.stunned ? 'Sonné' : player.crouched ? 'Accroupi' : 'À pied',
+      detail: driving ? (v.fire === null ? `État ${Math.round(100 - v.damage)} %` : 'En feu, sortez !') : player.stunned ? 'Sonné' : player.cover ? 'À couvert' : player.crouched ? 'Accroupi' : 'À pied',
       street: this.city.layout.streetName(p.x, p.z),
       speed: driving ? v.speed : null,
       prompt: shop
         ? { key: 'E', text: `Armurier : gilet, munitions, grenades (${SHOP_PRICE} €)` }
-        : near
+        : this.coverHint
+          ? { key: 'A', text: 'Se mettre à couvert' }
+          : near
           ? { key: 'F', text: near.driver === 'aucun' ? `Monter : ${near.spec.label}` : `Prendre le volant : ${near.spec.label}` }
           : null,
       arrest: this.playerDown ? 0 : this.police.arrest,
@@ -889,7 +945,6 @@ export class Game {
         .map((f) => ({ x: f.x, z: f.z, tone: this.combat.fighters.hostileToPlayer(f) ? ('hostile' as const) : f.squad.faction === 'police' ? ('police' as const) : ('neutre' as const) })),
       pickups: this.pickups.all.filter((k) => k.active).map((k) => ({ x: k.x, z: k.z, color: k.kind === 'soin' ? '#4fd07c' : k.kind === 'gilet' ? '#4aa0ee' : '#f2b632' })),
       shops: this.shops,
-      event: this.events.current,
       time: this.time,
     });
   }
