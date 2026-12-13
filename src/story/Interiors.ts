@@ -88,7 +88,7 @@ class Room {
   }
 
   light(a: number, y: number, b: number, color: number, power: number): void {
-    const l = new PointLight(color, power, 26, 1.4);
+    const l = new PointLight(color, power, 30, 1.2);
     const p = this.stage.at(a, b);
     l.position.set(p.x, y, p.z);
     this.group.add(l);
@@ -153,9 +153,9 @@ function office(stage: Stage, scene: Scene): Room {
   r.box(0, FLOOR + 2.85, ROOM.b1 - 0.04, 4, 0.5, 0.05, r.material('#1d3b5a', { map: sign('RIVIÈRE ASSURANCES', '#1d3b5a', '#ffffff'), emissive: 0.15 }));
   // Dalles lumineuses.
   for (const a of [-6, 0, 6]) for (const b of [-5, -1, 2.4]) r.box(a, top - 0.03, b, 2.4, 0.06, 0.7, r.material('#fffdf2', { emissive: 0.9 }));
-  r.light(-5, top - 0.4, -2, 0xf4f1e6, 5);
-  r.light(5, top - 0.4, -2, 0xf4f1e6, 5);
-  r.light(0, top - 0.4, 2, 0xe9efff, 4);
+  r.light(-5, top - 0.4, -2, 0xf4f1e6, 22);
+  r.light(5, top - 0.4, -2, 0xf4f1e6, 22);
+  r.light(0, top - 0.4, 2, 0xe9efff, 16);
   const wood = r.material('#9b9285');
   const dark = r.material('#2c2f36');
   const screen = r.material('#7fb4e6', { emissive: 0.8 });
@@ -191,9 +191,9 @@ function grocery(stage: Stage, scene: Scene): Room {
   r.shell('#c9bfa8', '#ffffff', '#aaa497', checker('#bdb6a6', '#8c8676'));
   const top = FLOOR + ROOM.height;
   for (const a of [-5.5, -0.5, 4.5]) r.box(a, top - 0.03, -0.5, 3, 0.06, 0.18, r.material('#f4f8ff', { emissive: 0.9 }));
-  r.light(-5, top - 0.4, -1, 0xe6efe6, 5);
-  r.light(4, top - 0.4, -1, 0xe6efe6, 5);
-  r.light(-6, top - 0.5, 2, 0xffe6c8, 3);
+  r.light(-5, top - 0.4, -1, 0xe6efe6, 22);
+  r.light(4, top - 0.4, -1, 0xe6efe6, 22);
+  r.light(-6, top - 0.5, 2, 0xffe6c8, 12);
   // Enseigne rouge sur le mur du fond.
   r.box(-2, FLOOR + 2.8, ROOM.b1 - 0.04, 6, 0.55, 0.05, r.material('#a3201f', { map: sign('AU PETIT MARCHÉ', '#a3201f', '#ffe9c4'), emissive: 0.3 }));
   const frame = r.material('#5a4630');

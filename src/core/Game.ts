@@ -850,6 +850,8 @@ export class Game {
     this.combat.updateAim(this.rig.camera);
     this.effects.resize(this.pipeline.renderer.domElement.height, this.rig.camera.fov);
     this.sky.update(player.position.x, player.position.z, this.rig.camera.position);
+    const stage = this.cinema.center;
+    this.sky.interior(stage !== null && stage.x < this.city.layout.bounds.x0 - 100);
 
     this.figures.length = 0;
     this.figures.push(...this.cinema.figures, ...this.story.extras);

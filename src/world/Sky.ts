@@ -70,6 +70,9 @@ const skyMaterial = (): ShaderMaterial =>
 export class Sky {
   private readonly dome: Mesh;
   private readonly sun: DirectionalLight;
+  private readonly hemisphere: HemisphereLight;
+  private readonly scene: Scene;
+  private inside = false;
   private readonly right = new Vector3();
   private readonly up = new Vector3();
   private readonly focus = new Vector3();
@@ -89,7 +92,9 @@ export class Sky {
     scene.environmentIntensity = 0.55;
     pmrem.dispose();
 
-    scene.add(new HemisphereLight(0xd2d3dc, 0x9a7a56, 0.95));
+    this.hemisphere = new HemisphereLight(0xd2d3dc, 0x9a7a56, 0.95);
+    this.scene = scene;
+    scene.add(this.hemisphere);
     this.sun = new DirectionalLight(0xffc887, 4.6);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
@@ -104,6 +109,15 @@ export class Sky {
     scene.add(this.sun, this.sun.target);
     this.right.crossVectors(new Vector3(0, 1, 0), SUN_DIRECTION).normalize();
     this.up.crossVectors(SUN_DIRECTION, this.right);
+  }
+
+  /** Scène d'intérieur : plus de soleil ni de ciel, seules les lampes de la pièce éclairent. */
+  interior(on: boolean): void {
+    if (on === this.inside) return;
+    this.inside = on;
+    this.sun.intensity = on ? 0 : 4.6;
+    this.hemisphere.intensity = on ? 0.55 : 0.95;
+    this.scene.environmentIntensity = on ? 0 : 0.55;
   }
 
   /** Recentre l'ombre sur le joueur, calée sur les texels pour éviter le scintillement. */
