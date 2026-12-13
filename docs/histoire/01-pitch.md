@@ -1,0 +1,34 @@
+# Pitch
+
+## En une phrase
+
+Un employé de bureau au bout du rouleau, alcoolique et dépendant aux médicaments, accepte par hasard de devenir le complice d'une braqueuse d'épicerie, et glisse, mission après mission, vers une liberté qui lui coûtera tout.
+
+## Ton
+
+- Réaliste, sombre, par moments très drôle (humour noir, malaise).
+- Un Paris et une banlieue du quotidien : open space, supermarché, appartement minable, périph' la nuit.
+- Pas de héros : un homme abîmé qui se sent vivant pour la première fois depuis des années, et qui s'en sert pour ne pas regarder le reste.
+
+## Thèmes
+
+1. **Liberté contre autodestruction** : fuir un quotidien qui l'étouffe, mais en remplaçant une prison par une autre.
+2. **Dépendances** : alcool, anxiolytiques, puis adrénaline et argent. Le jeu montre le manque comme une mécanique, pas un décor.
+3. **Humiliation** : la blague du bureau est le déclencheur. Qui regarde-t-on vraiment quand on rit de quelqu'un ?
+4. **Duo** : Sofia et lui se sauvent et se détruisent à tour de rôle.
+
+## Structure (proposition)
+
+| Acte | Idée | État |
+| --- | --- | --- |
+| Prologue | Bureau, humiliation, épicerie, braquage, « tu viens ? » | Écrit : [`04-prologue.md`](04-prologue.md) |
+| Acte 1 : Le mois en une nuit | Première livraison (cocaïne). Un mois de salaire pour une course. Il y prend goût | À écrire |
+| Acte 2 : Plus rien à perdre | Il quitte son poste, s'enfonce, le milieu s'intéresse à lui, Sofia cache quelque chose | À écrire |
+| Acte 3 : La dette | Tout se retourne : trahison, police, choix du héros | À écrire |
+| Épilogue | Plusieurs fins possibles | `[À DÉCIDER]` |
+
+## Boucle de jeu visée
+
+- **Missions** : livraisons, braquages légers, fuites en voiture, fusillades (le prototype existant fournit déjà conduite, tir TPS, police, couverts).
+- **Jauge d'état du héros** (idée) : sobriété, fatigue, manque. Boire ou prendre un cachet aide à court terme (visée stabilisée, adrénaline) mais dégrade le reste.
+- **Vie civile** (idée) : l'appartement, le bureau, la voiture, comme contrepoint à la vie de criminel.
