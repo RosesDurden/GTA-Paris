@@ -1,0 +1,554 @@
+/* Identité visuelle : plaques de rue émaillées, bleu profond, liseré vert, lettres blanches. */
+:root {
+  --email: #173f8a;
+  --email-nuit: #0f2a5e;
+  --lisere: #1c6b45;
+  --blanc: #f7f4ea;
+  --laiton: #ffc95e;
+  --alerte: #ff5a48;
+  --plaque: 'Gill Sans', 'Gill Sans MT', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  --titre: Georgia, 'Times New Roman', serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1b1512;
+  color: var(--blanc);
+  font-family: var(--plaque);
+}
+
+#app canvas {
+  display: block;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.65);
+}
+
+.hud[hidden],
+.ecran[hidden] {
+  display: none;
+}
+
+.plaque {
+  background: linear-gradient(var(--email), var(--email-nuit));
+  border: 3px solid var(--lisere);
+  outline: 1px solid rgb(255 255 255 / 0.35);
+  outline-offset: -5px;
+  border-radius: 5px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  text-shadow: none;
+}
+
+/* Haut droite : argent, étoiles, état. */
+.etat {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+
+.etat .argent {
+  padding: 7px 16px;
+  font-size: 25px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.etoiles {
+  display: flex;
+  gap: 4px;
+}
+
+.etoiles svg {
+  width: 29px;
+  height: 29px;
+  fill: rgb(12 18 32 / 0.62);
+  stroke: rgb(255 255 255 / 0.75);
+  stroke-width: 1.3;
+}
+
+.etoiles svg.active {
+  fill: var(--laiton);
+  stroke: #6d4300;
+  filter: drop-shadow(0 0 6px rgb(255 190 70 / 0.75));
+}
+
+.etoiles.fuite svg.active {
+  animation: clignote 0.7s steps(2) infinite;
+}
+
+@keyframes clignote {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.statut {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgb(14 20 34 / 0.55);
+  font-size: 16px;
+  text-align: right;
+  line-height: 1.35;
+}
+
+.statut strong {
+  display: block;
+  font-size: 18px;
+}
+
+.jauge {
+  width: 190px;
+  height: 9px;
+  border-radius: 5px;
+  background: rgb(8 12 22 / 0.6);
+  border: 1px solid rgb(255 255 255 / 0.35);
+  overflow: hidden;
+}
+
+.jauge i {
+  display: block;
+  height: 100%;
+  background: #67c587;
+  transform-origin: left;
+}
+
+.jauge.faible i {
+  background: var(--alerte);
+}
+
+/* Bas gauche : mini-carte et rue. */
+.carte {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.carte canvas {
+  width: 208px;
+  height: 208px;
+  border-radius: 50%;
+  border: 5px solid var(--lisere);
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.5),
+    0 6px 20px rgb(0 0 0 / 0.5);
+}
+
+.rue {
+  max-width: 260px;
+  padding: 5px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Bas droite : compteur. */
+.compteur {
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: rgb(14 20 34 / 0.55);
+  position: absolute;
+  right: 28px;
+  bottom: 26px;
+  text-align: right;
+  line-height: 1;
+}
+
+.compteur b {
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+}
+
+.compteur span {
+  margin-left: 6px;
+  font-size: 18px;
+}
+
+/* Centre. */
+.objectif {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 22px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.objectif b {
+  display: block;
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+}
+
+.objectif.urgent b {
+  color: #ffb3a8;
+}
+
+.annonce {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  width: min(640px, 86vw);
+  transform: translate(-50%, -50%);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.annonce.visible {
+  opacity: 1;
+}
+
+.annonce h2 {
+  margin: 0 0 6px;
+  font: 700 44px/1.1 var(--titre);
+}
+
+.annonce p {
+  margin: 0;
+  font-size: 19px;
+}
+
+.aide {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+}
+
+.aide > div {
+  padding: 7px 15px;
+  border-radius: 6px;
+  background: rgb(14 20 34 / 0.72);
+  font-size: 16px;
+  text-shadow: none;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 26px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border-bottom: 2px solid #a59c85;
+  background: var(--blanc);
+  color: #17213a;
+  font: 700 14px var(--plaque);
+  text-align: center;
+}
+
+.interpellation {
+  width: 250px;
+}
+
+.interpellation .jauge {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.interpellation .jauge i {
+  background: var(--alerte);
+}
+
+/* Écrans plein cadre. */
+.ecran {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  padding: 24px;
+  overflow: auto;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, rgb(40 24 12 / 0.25), rgb(16 10 8 / 0.82));
+}
+
+.enseigne {
+  padding: 26px 54px 24px;
+}
+
+.enseigne small {
+  font-size: 17px;
+}
+
+.enseigne h1 {
+  margin: 4px 0 0;
+  font: 700 clamp(40px, 7vw, 78px)/1 var(--titre);
+}
+
+.ecran .accroche {
+  max-width: 560px;
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.commandes {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 9px 34px;
+  text-align: left;
+  font-size: 16px;
+}
+
+.commandes div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ecran button {
+  padding: 14px 44px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--laiton);
+  color: #2c1a05;
+  font: 700 21px var(--plaque);
+  cursor: pointer;
+}
+
+.ecran button:hover {
+  background: #ffdc91;
+}
+
+.ecran button:focus-visible {
+  outline: 3px solid var(--blanc);
+  outline-offset: 3px;
+}
+
+.ecran button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.voile {
+  position: fixed;
+  inset: 0;
+  background: #0d0907;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+.voile.visible {
+  opacity: 1;
+}
+
+@media (max-width: 760px) {
+  .carte canvas {
+    width: 140px;
+    height: 140px;
+  }
+
+  .commandes {
+    grid-template-columns: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etoiles.fuite svg.active {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
+/* Combat : réticule, munitions, dégâts. */
+.jauge.gilet i {
+  background: #5db4ff;
+}
+
+.munitions {
+  position: absolute;
+  right: 28px;
+  bottom: 26px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: end;
+  gap: 0 9px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: rgb(14 20 34 / 0.55);
+  line-height: 1.05;
+}
+
+.munitions b {
+  font-size: 50px;
+  font-variant-numeric: tabular-nums;
+}
+
+.munitions span {
+  font-size: 24px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.munitions small {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  text-align: right;
+}
+
+.munitions.vide b {
+  color: var(--alerte);
+}
+
+.viseur {
+  --jeu: 8px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #fff;
+}
+
+.viseur.cible {
+  color: #ff3b24;
+}
+
+/* Le canon est masqué par un obstacle : croix au centre. */
+.viseur.masque i {
+  opacity: 0.35;
+}
+
+.viseur.masque b {
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    linear-gradient(45deg, transparent 43%, #ff3b24 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, #ff3b24 43% 57%, transparent 57%);
+}
+
+.viseur i,
+.viseur b {
+  position: absolute;
+  background: currentColor;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.75);
+}
+
+.viseur b {
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+}
+
+.viseur i {
+  width: 3px;
+  height: 11px;
+  left: -1.5px;
+}
+
+.viseur i:nth-child(1) {
+  bottom: var(--jeu);
+}
+
+.viseur i:nth-child(2) {
+  top: var(--jeu);
+}
+
+.viseur i:nth-child(3),
+.viseur i:nth-child(4) {
+  width: 11px;
+  height: 3px;
+  top: -1.5px;
+}
+
+.viseur i:nth-child(3) {
+  left: auto;
+  right: var(--jeu);
+}
+
+.viseur i:nth-child(4) {
+  left: var(--jeu);
+}
+
+.viseur em {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  rotate: 45deg;
+  background:
+    linear-gradient(#fff, #fff) 50% 0 / 2.5px 8px no-repeat,
+    linear-gradient(#fff, #fff) 50% 100% / 2.5px 8px no-repeat,
+    linear-gradient(#fff, #fff) 0 50% / 8px 2.5px no-repeat,
+    linear-gradient(#fff, #fff) 100% 50% / 8px 2.5px no-repeat;
+}
+
+.viseur em.tete {
+  filter: sepia(1) saturate(8) hue-rotate(-5deg);
+}
+
+.viseur em.fatal {
+  scale: 1.35;
+  filter: sepia(1) saturate(20) hue-rotate(-45deg) brightness(0.8);
+}
+
+.douleur {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 48%, rgb(150 20 10 / 0.62));
+}
+
+.directions i {
+  position: absolute;
+  top: calc(50% - 150px);
+  left: calc(50% - 46px);
+  width: 92px;
+  height: 22px;
+  opacity: 0;
+  transform-origin: 50% 150px;
+  border-top: 6px solid rgb(255 80 60 / 0.9);
+  border-radius: 50% 50% 0 0;
+}
+
+.bulles p {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgb(247 244 234 / 0.92);
+  color: #1c2233;
+  font-size: 14px;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .munitions b {
+    font-size: 34px;
+  }
+}
+
+.hud.volant .munitions {
+  bottom: 122px;
+}
