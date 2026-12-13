@@ -125,7 +125,7 @@ function checker(a: string, b: string, cells = 24): Texture {
 function carpet(): Texture {
   const rng = new Rng(7);
   const ctx = canvas(128, 128);
-  ctx.fillStyle = '#464c5c';
+  ctx.fillStyle = '#2c313d';
   ctx.fillRect(0, 0, 128, 128);
   for (let k = 0; k < 900; k++) {
     ctx.fillStyle = rng.chance(0.5) ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.05)';
@@ -153,9 +153,9 @@ function office(stage: Stage, scene: Scene): Room {
   r.box(0, FLOOR + 2.85, ROOM.b1 - 0.04, 4, 0.5, 0.05, r.material('#1d3b5a', { map: sign('RIVIÈRE ASSURANCES', '#1d3b5a', '#ffffff'), emissive: 0.15 }));
   // Dalles lumineuses.
   for (const a of [-6, 0, 6]) for (const b of [-5, -1, 2.4]) r.box(a, top - 0.03, b, 2.4, 0.06, 0.7, r.material('#fffdf2', { emissive: 0.9 }));
-  r.light(-5, top - 0.4, -2, 0xf4f1e6, 22);
-  r.light(5, top - 0.4, -2, 0xf4f1e6, 22);
-  r.light(0, top - 0.4, 2, 0xe9efff, 16);
+  r.light(-5, top - 0.4, -2, 0xf4f1e6, 9);
+  r.light(5, top - 0.4, -2, 0xf4f1e6, 9);
+  r.light(0, top - 0.4, 2, 0xe9efff, 7);
   const wood = r.material('#9b9285');
   const dark = r.material('#2c2f36');
   const screen = r.material('#7fb4e6', { emissive: 0.8 });
@@ -188,12 +188,12 @@ function office(stage: Stage, scene: Scene): Room {
 /** Épicerie de quartier « Au Petit Marché » : rayons au fond, comptoir à droite, porte sur le côté. */
 function grocery(stage: Stage, scene: Scene): Room {
   const r = new Room(stage, scene);
-  r.shell('#c9bfa8', '#ffffff', '#aaa497', checker('#bdb6a6', '#8c8676'));
+  r.shell('#c9bfa8', '#ffffff', '#aaa497', checker('#8f8a7c', '#5f5b50'));
   const top = FLOOR + ROOM.height;
   for (const a of [-5.5, -0.5, 4.5]) r.box(a, top - 0.03, -0.5, 3, 0.06, 0.18, r.material('#f4f8ff', { emissive: 0.9 }));
-  r.light(-5, top - 0.4, -1, 0xe6efe6, 22);
-  r.light(4, top - 0.4, -1, 0xe6efe6, 22);
-  r.light(-6, top - 0.5, 2, 0xffe6c8, 12);
+  r.light(-5, top - 0.4, -1, 0xe6efe6, 9);
+  r.light(4, top - 0.4, -1, 0xe6efe6, 9);
+  r.light(-6, top - 0.5, 2, 0xffe6c8, 5);
   // Enseigne rouge sur le mur du fond.
   r.box(-2, FLOOR + 2.8, ROOM.b1 - 0.04, 6, 0.55, 0.05, r.material('#a3201f', { map: sign('AU PETIT MARCHÉ', '#a3201f', '#ffe9c4'), emissive: 0.3 }));
   const frame = r.material('#5a4630');
