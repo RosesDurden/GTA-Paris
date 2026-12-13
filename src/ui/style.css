@@ -552,3 +552,135 @@ kbd {
 .hud.volant .munitions {
   bottom: 122px;
 }
+
+/* Cinématiques. */
+.hud.cache {
+  visibility: hidden;
+}
+
+.cinema {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cinema[hidden] {
+  display: none;
+}
+
+.cinema .noir {
+  position: absolute;
+  inset: 0;
+  background: #080605;
+}
+
+.cinema .bande {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12.5vh;
+  background: #080605;
+}
+
+.cinema .haut {
+  top: 0;
+}
+
+.cinema .bas {
+  bottom: 0;
+  display: grid;
+  place-items: center;
+}
+
+.sous-titre {
+  max-width: min(900px, 88vw);
+  text-align: center;
+}
+
+.sous-titre strong {
+  color: var(--laiton);
+  font-size: 16px;
+}
+
+.sous-titre p {
+  margin: 2px 0 0;
+  font-size: clamp(17px, 2.5vh, 24px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.carton {
+  position: absolute;
+  left: 7vw;
+  bottom: 19vh;
+  opacity: 0;
+  transition: opacity 0.7s;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.8);
+}
+
+.carton.visible {
+  opacity: 1;
+}
+
+.carton h2 {
+  margin: 0;
+  font: 700 clamp(38px, 6.4vw, 76px) / 1.05 var(--titre);
+}
+
+.carton p {
+  margin: 8px 0 0;
+  font-size: 22px;
+}
+
+.passer {
+  position: absolute;
+  top: 4vh;
+  right: 24px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+/* Menu d'accueil. */
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.ecran .menu button.second,
+.ecran .chapitres button {
+  background: rgb(247 244 234 / 0.14);
+  color: var(--blanc);
+  box-shadow: inset 0 0 0 1px rgb(247 244 234 / 0.5);
+}
+
+.ecran .menu button.second:hover,
+.ecran .chapitres button:hover:not(:disabled) {
+  background: rgb(247 244 234 / 0.28);
+}
+
+.chapitres {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 900px;
+}
+
+.ecran .chapitres button {
+  padding: 9px 16px;
+  font-size: 15px;
+}
+
+.ecran .chapitres button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ecran details summary {
+  cursor: pointer;
+  font-size: 17px;
+  margin-bottom: 14px;
+}

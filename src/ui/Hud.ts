@@ -22,6 +22,31 @@ const COMMANDS = `
     <div><kbd>Échap</kbd> pause</div>
   </div>`;
 
+export interface TitleMenu {
+  /** Titres des chapitres ; ceux au-delà de `unlocked` sont verrouillés. */
+  chapters: readonly string[];
+  unlocked: number;
+  /** Chapitre de la partie sauvegardée, ou null. */
+  saved: string | null;
+  onContinue(): void;
+  onChapter(k: number): void;
+  onFree(): void;
+}
+
+export interface PauseMenu {
+  onResume(): void;
+  /** Reprise au point de passage, pendant l'histoire. */
+  onRetry: (() => void) | null;
+  onQuit(): void;
+}
+
+interface Choice {
+  label: string;
+  run(): void;
+  second?: boolean;
+  disabled?: boolean;
+}
+
 export interface HudState {
   money: number;
   stars: number;
@@ -220,17 +245,35 @@ export class Hud {
     this.veil.classList.toggle('visible', on);
   }
 
-  showTitle(onPlay: () => void): void {
+  /** Masque l'interface pendant les cinématiques. */
+  set hidden(on: boolean) {
+    this.root.classList.toggle('cache', on);
+  }
+
+  showTitle(menu: TitleMenu): void {
+    const main: Choice[] = menu.saved
+      ? [
+          { label: `Continuer : ${menu.saved}`, run: () => menu.onContinue() },
+          { label: 'Nouvelle partie', run: () => menu.onChapter(0), second: true },
+        ]
+      : [{ label: 'Commencer l’histoire', run: () => menu.onChapter(0) }];
+    main.push({ label: 'Ville libre', run: () => menu.onFree(), second: true });
     this.openScreen(
       `<div class="enseigne plaque"><small>Paris, fin d’après-midi</small><h1>Zinc &amp; Bitume</h1></div>
-       <p class="accroche">Les Corbeaux et la bande du Canal se disputent la ville. Prenez une voiture, une arme, un abri. Halo violet : assaut. Orange : sacoche à voler. Bleu : livraison. Rouge : poursuite.</p>
-       ${COMMANDS}<button type="button">Jouer</button>`,
-      onPlay,
+       <p class="accroche">Un carnet, deux bandes, un commissaire trop bien renseigné. Suivez Sacha dans l’histoire, ou parcourez la ville à votre guise.</p>
+       <div class="menu"></div>
+       <div class="chapitres"></div>
+       <details><summary>Commandes</summary>${COMMANDS}</details>`,
+      main,
+      menu.chapters.map((label, k) => ({ label, run: () => menu.onChapter(k), disabled: k > menu.unlocked })),
     );
   }
 
-  showPause(onResume: () => void): void {
-    this.openScreen(`<div class="enseigne plaque"><h1>Pause</h1></div>${COMMANDS}<button type="button">Reprendre</button>`, onResume);
+  showPause(menu: PauseMenu): void {
+    const choices: Choice[] = [{ label: 'Reprendre', run: () => menu.onResume() }];
+    if (menu.onRetry) choices.push({ label: 'Revenir au point de passage', run: menu.onRetry, second: true });
+    choices.push({ label: 'Menu principal', run: () => menu.onQuit(), second: true });
+    this.openScreen(`<div class="enseigne plaque"><h1>Pause</h1></div><div class="menu"></div>${COMMANDS}`, choices);
   }
 
   showError(message: string): void {
@@ -239,15 +282,24 @@ export class Hud {
     query(this.screen, '.accroche').textContent = message;
   }
 
-  private openScreen(html: string, onClose: () => void): void {
+  private openScreen(html: string, choices: readonly Choice[], chapters: readonly Choice[] = []): void {
     this.screen.hidden = false;
     this.screen.innerHTML = html;
-    const button = query<HTMLButtonElement>(this.screen, 'button');
-    button.addEventListener('click', () => {
-      this.screen.hidden = true;
-      this.root.hidden = false;
-      onClose();
-    });
-    button.focus();
+    const add = (into: string, c: Choice): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = c.label;
+      b.classList.toggle('second', c.second ?? false);
+      b.disabled = c.disabled ?? false;
+      b.addEventListener('click', () => {
+        this.screen.hidden = true;
+        this.root.hidden = false;
+        c.run();
+      });
+      query(this.screen, into).append(b);
+      return b;
+    };
+    for (const c of chapters) add('.chapitres', c);
+    choices.map((c) => add('.menu', c))[0]?.focus();
   }
 }

@@ -20,7 +20,7 @@ export const STAND_HEIGHT = 1.78;
 export const CROUCH_HEIGHT = 1.12;
 
 /** Sacha, le personnage du jeu : caban marine et écharpe rouge. */
-const LOOK: Look = {
+export const SACHA: Look = {
   skin: new Color('#e2b48f'),
   hair: new Color('#2a1b14'),
   top: new Color('#1f2f4d'),
@@ -80,7 +80,7 @@ export class Player {
   ) {
     this.x = this.px = spawn.x;
     this.z = this.pz = spawn.z;
-    this.figure = { x: 0, y: 0, z: 0, yaw: 0, phase: 0, gait: 0, pose: 'debout', tilt: 0, look: LOOK, crouch: 0, stride: 0 };
+    this.figure = { x: 0, y: 0, z: 0, yaw: 0, phase: 0, gait: 0, pose: 'debout', tilt: 0, look: SACHA, crouch: 0, stride: 0 };
   }
 
   get visible(): boolean {

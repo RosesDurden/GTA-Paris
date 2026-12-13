@@ -47,6 +47,23 @@ Ouvrez ensuite l'adresse affichée (par défaut http://localhost:5173).
 
 Les touches de déplacement suivent leur position physique : rien à régler sur un clavier AZERTY ou QWERTY.
 
+## Mode histoire
+
+Le menu propose « Commencer l'histoire », « Ville libre » et les chapitres déjà débloqués.
+Marceau, patron de bistrot, cache un carnet que la Corneille et le commissaire Hautecour veulent récupérer.
+
+| Partie     | Titre            | Au programme                                                     |
+| ---------- | ---------------- | ---------------------------------------------------------------- |
+| Prologue   | Dernière tournée | protéger Marceau, puis fuir en voiture                           |
+| Chapitre 1 | La Corneille     | nettoyer un jardin, puis arrêter la voiture de la Corneille      |
+| Chapitre 2 | Dix pour cent    | voler une sacoche, puis semer la police                          |
+| Chapitre 3 | En une           | affronter Basile et la bande du Canal, puis rapporter les preuves |
+| Chapitre 4 | La Grande-Tour   | assaut au pied de la tour, poursuite finale et épilogue          |
+
+- **Cinématiques :** Espace ou clic pour la réplique suivante, Entrée pour passer la scène.
+- **Échec :** la partie reprend au dernier point de passage, et un combat reprend à la vague atteinte. Le menu Échap permet aussi d'y revenir.
+- **Sauvegarde :** la progression est gardée dans le navigateur.
+
 ## Règles
 
 - **Combat :** la santé remonte après quatre secondes sans dégât. Accroupi derrière un étal ou une voiture,
@@ -58,6 +75,8 @@ Les touches de déplacement suivent leur position physique : rien à régler sur
   se mettent à couvert et tirent à partir de trois étoiles ou si vous avez ouvert le feu. Sinon, ils interpellent.
 - **Fuite :** restez hors de vue des patrouilles ; elles fouillent autour de votre dernière position connue.
 - **Fusillades de rue :** des affrontements éclatent régulièrement dans le quartier, signalés par une croix sur la carte.
+
+En ville libre, les halos colorés lancent des missions :
 
 | Halo   | Mission                                                              | Départ    |
 | ------ | -------------------------------------------------------------------- | --------- |
@@ -75,7 +94,8 @@ src/
   entities/  joueur, véhicules, armes, rendu et animation de la foule
   physics/   monde cannon-es, collisions, lignes de vue, trajectoires des balles
   systems/   combat, bandes armées, trafic, piétons, vie de rue, police, missions, caméra, effets, audio, rendu
-  ui/        HUD, mini-carte, écrans
+  story/     scénario, déroulé des chapitres, moteur de cinématiques
+  ui/        HUD, mini-carte, menus, habillage des cinématiques
 ```
 
 Quelques repères pour régler le jeu :
@@ -85,6 +105,7 @@ Quelques repères pour régler le jeu :
 - densité de circulation et de piétons : constantes en tête de `TrafficSystem.ts` et `PedestrianSystem.ts` ;
 - dégâts, cadence et chargeurs : `src/entities/Weapons.ts` ; précision et réflexes adverses : `FighterSystem.ts` ;
 - vagues et récompenses : `MissionSystem.ts` ; fréquence des fusillades de rue : `StreetEvents.ts` ;
+- dialogues, plans et étapes des chapitres : `src/story/script.ts` ;
 - étals, musiciens, groupes de passants : `src/world/StreetDecor.ts` ; cyclistes, pigeons, bateaux : `StreetLife.ts` ;
 - seuils des étoiles : `WantedSystem.ts` ; nombre de patrouilles : `PoliceSystem.ts` ;
 - lumière et brouillard : `src/world/Sky.ts` ; bloom et étalonnage : `src/systems/RenderPipeline.ts`.

@@ -10,10 +10,13 @@ export class WantedSystem {
   level = 0;
   /** Progression de la fuite, de 0 à 1, quand plus aucune patrouille ne voit le joueur. */
   evasion = 0;
+  /** Vrai pendant les affrontements et les fuites du récit : l'indice ne monte plus. */
+  muted = false;
   private hidden = 0;
   private offence = false;
 
   report(amount: number): void {
+    if (this.muted) return;
     this.heat = clamp(this.heat + amount, 0, MAX_HEAT);
     if (amount > 0.5) {
       this.hidden = 0;
